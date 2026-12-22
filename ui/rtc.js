@@ -45,7 +45,8 @@ function startRTC(port, iceServers = [
       // A peer must wait for acknowledgments before sending another window.
       if (unacknowledged >= windowSize) return close()
       unacknowledged++
-      port.postMessage({kind: 'data', data}, [data])
+      // Electron MessagePortMain needs a cloned buffer, not a transfer list.
+      post('data', data)
     } else close()
   }
   dc.onbufferedamountlow = () => wake?.()
@@ -86,8 +87,10 @@ function startRTC(port, iceServers = [
       default: throw new Error('unsupported')
     }
   }
-  port.onmessage = async ({data: {kind, data}}) => {
+  port.onmessage = async event => {
     try {
+      if (!event.data || stopped) return close()
+      const {kind, data} = event.data
       if (kind === 'ack') {
         if (!unacknowledged) return close()
         unacknowledged--
@@ -101,5 +104,6 @@ function startRTC(port, iceServers = [
 }
 
 if (typeof require === 'function') {
-  require('electron').ipcRenderer.once('rtc-port', event => startRTC(event.ports[0]))
+  require('electron').ipcRenderer.once('rtc-port', (event, mode) =>
+    startRTC(event.ports[0], mode === 'loopback' ? [] : undefined))
 }

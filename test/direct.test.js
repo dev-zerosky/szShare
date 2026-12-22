@@ -13,6 +13,21 @@ const {share, receive, decode} = require('../lib/transfer')
 
 const sdp = 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n'
 
+test('invalid IPC messages end the pending transfer without throwing in the main process', async () => {
+  for (const data of [null, undefined, {kind: 'data', data: null}, {kind: 'data', data: new ArrayBuffer(16385)}]) {
+    const port = new EventEmitter()
+    let destroyed = 0
+    port.start = port.close = port.postMessage = () => {}
+    const peer = portPeer(port, new AbortController().signal, () => destroyed++)
+    const pending = assert.rejects(peer.call('open'), /직접 연결/)
+    port.emit('message', {data})
+    await pending
+    await peer.disconnected
+    port.emit('message', {data: null})
+    assert.equal(destroyed, 1)
+  }
+})
+
 function setup(t, fail = false) {
   const tasks = []
   const listeners = new Map()
@@ -90,27 +105,47 @@ function setup(t, fail = false) {
   return {run, options, posted, listeners, controller, bytes: () => bytes}
 }
 
-test('one code prefers local delivery and closes the internet subscription', async t => {
+function slowWeb(options) {
+  const closed = Promise.withResolvers()
+  const createPeer = signal => {
+    signal.addEventListener('abort', () => closed.resolve(), {once: true})
+    return {
+      call: () => closed.promise.then(() => signal.throwIfAborted()),
+      close: () => closed.resolve()
+    }
+  }
+  return {...options, interfaces: undefined, createPeer, closed: closed.promise}
+}
+
+test('local authentication cancels an in-flight WebRTC attempt', async t => {
   const sim = setup(t)
   const {sent, code, data, root} = await sim.run()
   assert.match(code, /^SZ3-[\w-]{40}$/)
-  const result = await receive(code, root, {...sim.options, interfaces: undefined})
+  const receiver = slowWeb(sim.options)
+  const result = await receive(code, root, receiver)
+  await receiver.closed
   await sent
   assert.deepEqual(await fs.readFile(path.join(result.directory, '비공개.bin')), data)
   assert.equal(sim.posted.length, 0)
   assert.equal(sim.listeners.size, 0)
 })
 
-test('a failed local handshake falls back to direct WebRTC using the same code', async t => {
+test('WebRTC starts before a stalled local handshake times out and closes it', async t => {
   const sim = setup(t)
   const {sent, code, data, root} = await sim.run()
-  const refused = net.createServer(socket => socket.destroy())
-  await new Promise(resolve => refused.listen(0, '127.0.0.1', resolve))
-  t.after(() => refused.close())
+  const stalled = net.createServer()
+  const closed = Promise.withResolvers()
+  stalled.on('connection', socket => socket.on('close', closed.resolve).resume())
+  await new Promise(resolve => stalled.listen(0, '127.0.0.1', resolve))
+  t.after(() => stalled.close())
   const connect = net.connect
-  const probe = t.mock.method(net, 'connect', opts => connect({...opts, port: refused.address().port}))
+  let timedOut = false
+  const probe = t.mock.method(net, 'connect', opts =>
+    connect({...opts, port: stalled.address().port}).on('timeout', () => { timedOut = true }))
   const result = await receive(code, root, {...sim.options, interfaces: undefined})
   await sent
+  await closed.promise
+  assert.equal(timedOut, false)
   assert.equal(probe.mock.callCount(), 1)
   assert.deepEqual(await fs.readFile(path.join(result.directory, '비공개.bin')), data)
   assert.equal(sim.posted.length, 2)
@@ -121,7 +156,7 @@ test('simultaneous local and remote receivers cannot both receive the same share
   const {sent, code, root} = await sim.run()
   const local = new AbortController()
   const remote = new AbortController()
-  const first = receive(code, root, {...sim.options, signal: local.signal, interfaces: undefined})
+  const first = receive(code, root, slowWeb({...sim.options, signal: local.signal}))
   const second = receive(code, root, {...sim.options, signal: remote.signal})
   const results = Promise.allSettled([first, second])
   await Promise.any([first, second])
@@ -137,7 +172,7 @@ test('an authenticated local transfer never restarts over the internet', async t
   const {sent, code, root} = await sim.run()
   await fs.writeFile(path.join(root, '비공개.bin'), 'changed')
   await Promise.all([assert.rejects(sent, /변경/),
-    assert.rejects(receive(code, root, {...sim.options, interfaces: undefined}))])
+    assert.rejects(receive(code, root, slowWeb(sim.options)))])
   assert.equal(sim.posted.length, 0)
   assert.deepEqual(await fs.readdir(root), ['비공개.bin'])
 })

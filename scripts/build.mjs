@@ -5,6 +5,7 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {registerHooks} from 'node:module'
 import {downloadArtifact} from '@electron/get'
+import {buildSetup} from './setup.mjs'
 
 // Packager 20 imports plist's former default export even on Windows.
 // Limit the compatibility shim to Electron tooling during its initial load.
@@ -101,3 +102,5 @@ for (const arch of targets) {
   }
   console.log('Verified', full.FileName)
 }
+
+if (!appOnly && arches.every(arch => targets.includes(arch))) await buildSetup(version, icon)

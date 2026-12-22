@@ -31,6 +31,7 @@ jobs:
       - run: npm audit --include=dev --audit-level=high
       - run: npm ci --include=dev
       - run: npm test
+      - run: npm run test:ipc
       - run: node scripts/build.mjs --prepare
       - run: node scripts/build.mjs
       - run: node scripts/check-release.cjs
@@ -40,7 +41,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            Releases/*/win-*/szShare-*-Setup.exe
+            Releases/*/szShare-Setup.exe
             Releases/*/win-*/szShare-*-full.nupkg
             Releases/*/win-*/releases.win-*.json
 
@@ -61,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -d '' files < <(find release -type f -print0)
-          [[ ${#files[@]} -eq 6 ]]
+          [[ ${#files[@]} -eq 5 ]]
+          [[ $(find release -type f -name szShare-Setup.exe | wc -l) -eq 1 ]]
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --generate-notes --title "szShare ${GITHUB_REF_NAME}" "${files[@]}"

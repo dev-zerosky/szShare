@@ -10,7 +10,10 @@ test('receiver bounds unacknowledged WebRTC messages and restores capacity after
   const dc = {send() {}}
   const port = {
     start() {},
-    postMessage({kind}) { if (kind === 'data') delivered++ }
+    postMessage({kind}, transfer) {
+      assert.equal(transfer, undefined)
+      if (kind === 'data') delivered++
+    }
   }
   const context = {
     ArrayBuffer,
