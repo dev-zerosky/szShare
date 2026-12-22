@@ -1,0 +1,13 @@
+node_modules/
+dist/
+Releases/
+.build/
+.test-*/
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+.npmrc

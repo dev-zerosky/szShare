@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 190" fill="none">
+  <defs>
+    <linearGradient id="back" x2=".3" y2="1">
+      <stop stop-color="#a59aff"/><stop offset="1" stop-color="#5845d9"/>
+    </linearGradient>
+    <linearGradient id="front" x1=".08" x2=".92" y2=".85">
+      <stop stop-color="#c5bcff"/><stop offset=".44" stop-color="#a497ff"/><stop offset="1" stop-color="#7664f0"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e1ddff"/></linearGradient>
+    <linearGradient id="button" x1=".2" x2=".8" y2="1">
+      <stop stop-color="#8c79fe"/><stop offset="1" stop-color="#4b33d4"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <ellipse cx="139" cy="165" rx="71" ry="7" fill="#8369db" opacity=".22" filter="url(#blur)"/>
+  <g transform="rotate(-7 130 100)">
+    <path fill="url(#back)" d="M62 59Q62 46 75 46H104Q111 46 116 52L125 62H191Q203 62 203 75V143Q203 155 190 155H75Q62 155 62 142Z"/>
+    <rect width="103" height="96" x="89" y="44" rx="8" fill="#dad4ff" transform="rotate(-6 140 92)"/>
+    <g transform="rotate(13 145 90)">
+      <rect x="98" y="34" width="97" height="98" rx="8" fill="url(#paper)"/>
+      <path d="M113 51H147M113 62H177M113 73H168" stroke="#cdc6ff" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <path d="M65 88Q64 78 75 78H199Q211 78 209 90L201 145Q199 156 188 156H78Q68 156 67 145Z" fill="url(#front)" stroke="#fff" stroke-opacity=".52" stroke-width="1.4"/>
+    <path d="M82 96H110" stroke="#fff" stroke-opacity=".66" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <circle cx="197" cy="133" r="31" fill="#3d21bc" opacity=".3" filter="url(#blur)"/>
+  <circle cx="197" cy="127" r="32" fill="url(#button)" stroke="#fff" stroke-opacity=".72" stroke-width="2"/>
+  <path d="M197 141V114M185 126L197 114L209 126" stroke="white" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <g fill="#a293ff"><path d="M46 51Q47 61 56 62Q47 63 46 73Q45 63 36 62Q45 61 46 51M220 26Q221 37 232 38Q221 39 220 50Q219 39 208 38Q219 37 220 26"/><circle cx="51" cy="131" r="3"/><circle cx="234" cy="85" r="3.5"/></g>
+</svg>

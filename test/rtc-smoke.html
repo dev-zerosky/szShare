@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>szShare WebRTC smoke test</title>
+<script src="/rtc.js"></script>
+<script>
+function peer(onData) {
+  const {port1, port2} = new MessageChannel()
+  startRTC(port2, [])
+  let pending
+  port1.onmessage = ({data: {kind, data}}) => {
+    if (kind === 'result') pending.resolve(data)
+    if (kind === 'closed') pending.reject(new Error('RTC closed'))
+    if (kind === 'data') {
+      onData(new Uint8Array(data))
+      port1.postMessage({kind: 'ack'})
+    }
+  }
+  return (kind, data) => {
+    pending = Promise.withResolvers()
+    port1.postMessage({kind, data})
+    return pending.promise
+  }
+}
+
+async function test() {
+  let step = 'starting'
+  const deadline = setTimeout(() => report('FAIL stalled at ' + step), 19000)
+  const input = Uint8Array.from({length: 4194323}, (_, i) => (i * 7) % 251)
+  let pos = 0, errors = 0
+  const saved = Promise.withResolvers()
+  const receipt = Promise.withResolvers()
+  const receiver = peer(bytes => {
+    for (const b of bytes) if (b !== input[pos++]) errors++
+    if (pos >= input.length) saved.resolve()
+  })
+  const sender = peer(bytes => receipt.resolve(bytes[0]))
+  step = 'offer'
+  // Offline loopback test only. Both peers run on this host, even if
+  // multicast DNS is unavailable in the isolated test environment.
+  const host = await (await fetch('/test-address')).text()
+  const resolveLocal = sdp => {
+    if (!/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel\r?$/m.test(sdp)) throw Error('invalid SDP')
+    return sdp.replace(/[a-z0-9-]+\.local\b/gi, host)
+  }
+  const offer = resolveLocal(await receiver('offer'))
+  step = 'answer'
+  const answer = resolveLocal(await sender('answer', offer))
+  step = 'connecting ' + [offer, answer].map(x => (x.match(/a=candidate:/g) || []).length).join('/')
+  await receiver('accept', answer)
+  await Promise.all([receiver('open'), sender('open')])
+  step = 'upload'
+  await sender('write', input)
+  step = 'download'
+  await saved.promise
+  await receiver('write', new Uint8Array([42]))
+  if (await receipt.promise !== 42 || errors) throw Error('mismatch')
+  clearTimeout(deadline)
+  return 'PASS ' + pos + ' bytes and receipt'
+}
+
+function report(text) {
+  document.body.textContent = text
+  fetch('/result', {method: 'POST', body: text})
+}
+window.onload = () => test().then(report, e => report('FAIL ' + e.stack))
+window.onerror = message => report('FAIL ' + message)
+</script>
+<body>Running...</body>
