@@ -51,13 +51,13 @@ function describeError(error) {
   return messages[error.code] || (/^[가-힣]/.test(error.message) ? error.message : '전송하지 못했습니다. 새 코드로 다시 시도해 주세요.')
 }
 
-function start(mode, payload, internet = true) {
+function start(mode, payload) {
   if (active || updater?.status().stage === 'applying') return
   const controller = new AbortController()
   const update = state => {
     if (win && !win.isDestroyed()) win.webContents.send('status', {mode, ...state})
   }
-  const options = {signal: controller.signal, update, internet}
+  const options = {signal: controller.signal, update}
   lastDirectory = undefined
   update({stage: 'preparing'})
   const job = mode === 'send'
@@ -73,7 +73,7 @@ function start(mode, payload, internet = true) {
 }
 
 function info() {
-  return {name: os.hostname(), host: transfer.address(), destination,
+  return {name: os.hostname(), destination,
     version: app.getVersion(), update: updater?.status()}
 }
 
@@ -90,15 +90,15 @@ function register() {
     if (active) return 'busy'
     if (updater?.apply(true)) app.quit()
   })
-  handle('send', (paths, internet) => {
-    if (Array.isArray(paths) && paths.length && paths.every(p => typeof p === 'string')) start('send', paths, internet)
+  handle('send', paths => {
+    if (Array.isArray(paths) && paths.length && paths.every(p => typeof p === 'string')) start('send', paths)
   })
-  handle('choose', async (folder, internet) => {
+  handle('choose', async folder => {
     const result = await dialog.showOpenDialog(win, {
       title: folder ? '보낼 폴더 선택' : '보낼 파일 선택',
       properties: [folder ? 'openDirectory' : 'openFile', 'multiSelections']
     })
-    if (!result.canceled) start('send', result.filePaths, internet)
+    if (!result.canceled) start('send', result.filePaths)
   })
   handle('destination', async () => {
     if (active) return info()

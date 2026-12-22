@@ -15,6 +15,7 @@ async function setup(t) {
   const events = []
   const options = {
     signal: controller.signal, host: '127.0.0.1',
+    request: async () => { throw new TypeError('offline') },
     update(e) {
       events.push(e)
       if (e.code) ready.resolve(e.code)
@@ -51,6 +52,7 @@ test('folders, multiple roots, unicode, empty files, chunk boundaries, single us
   assert.equal((await fs.stat(path.join(r.directory, '문서', 'empty'))).size, 0)
   assert.deepEqual(await fs.readdir(path.join(r.directory, '문서', '빈 폴더')), [])
   assert.ok(events.some(e => e.stage === 'moving'))
+  assert.ok(events.some(e => e.localOnly && e.code.startsWith('SZ1-')))
   await assert.rejects(receive(await code, dest, options))
 })
 
@@ -60,6 +62,22 @@ test('wrong secret leaves sender waiting for the real recipient', async t => {
   const valid = await code
   await assert.rejects(receive(valid.slice(0, -1) + (valid.endsWith('A') ? 'B' : 'A'), dest, options))
   await Promise.all([sent, receive(valid, dest, options)])
+})
+
+test('a stalled signaling service cannot prevent an offline local transfer', async t => {
+  const {options, start, dest} = await setup(t)
+  let cancelled = false
+  options.request = (_, {signal}) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => {
+      cancelled = true
+      reject(signal.reason)
+    }, {once: true})
+  })
+  const {sent, code} = start()
+  const local = await code
+  assert.ok(cancelled)
+  assert.match(local, /^SZ1-/)
+  await Promise.all([sent, receive(local, dest, options)])
 })
 
 test('cancel waiting and expire', async t => {

@@ -6,9 +6,10 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const {randomBytes} = require('node:crypto')
 const {EventEmitter} = require('node:events')
+const net = require('node:net')
 const {portPeer} = require('../lib/direct')
 const {signaling} = require('../lib/signaling')
-const {share, receive} = require('../lib/transfer')
+const {share, receive, decode} = require('../lib/transfer')
 
 const sdp = 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n'
 
@@ -21,7 +22,8 @@ function setup(t, fail = false) {
   const controller = new AbortController()
   const ready = Promise.withResolvers()
   const options = {
-    internet: true,
+    host: '127.0.0.1',
+    interfaces: {},
     signal: controller.signal,
     update(e) { if (e.code) ready.resolve(e.code) },
     request(url, init) {
@@ -83,11 +85,73 @@ function setup(t, fail = false) {
     tasks.push(sent)
     sent.catch(ready.reject)
     const code = await ready.promise
-    assert.match(code, /^SZ2-[\w-]{40}$/)
     return {sent, code, data, root}
   }
   return {run, options, posted, listeners, controller, bytes: () => bytes}
 }
+
+test('one code prefers local delivery and closes the internet subscription', async t => {
+  const sim = setup(t)
+  const {sent, code, data, root} = await sim.run()
+  assert.match(code, /^SZ3-[\w-]{40}$/)
+  const result = await receive(code, root, {...sim.options, interfaces: undefined})
+  await sent
+  assert.deepEqual(await fs.readFile(path.join(result.directory, '비공개.bin')), data)
+  assert.equal(sim.posted.length, 0)
+  assert.equal(sim.listeners.size, 0)
+})
+
+test('a failed local handshake falls back to direct WebRTC using the same code', async t => {
+  const sim = setup(t)
+  const {sent, code, data, root} = await sim.run()
+  const refused = net.createServer(socket => socket.destroy())
+  await new Promise(resolve => refused.listen(0, '127.0.0.1', resolve))
+  t.after(() => refused.close())
+  const connect = net.connect
+  const probe = t.mock.method(net, 'connect', opts => connect({...opts, port: refused.address().port}))
+  const result = await receive(code, root, {...sim.options, interfaces: undefined})
+  await sent
+  assert.equal(probe.mock.callCount(), 1)
+  assert.deepEqual(await fs.readFile(path.join(result.directory, '비공개.bin')), data)
+  assert.equal(sim.posted.length, 2)
+})
+
+test('simultaneous local and remote receivers cannot both receive the same share', async t => {
+  const sim = setup(t)
+  const {sent, code, root} = await sim.run()
+  const local = new AbortController()
+  const remote = new AbortController()
+  const first = receive(code, root, {...sim.options, signal: local.signal, interfaces: undefined})
+  const second = receive(code, root, {...sim.options, signal: remote.signal})
+  const results = Promise.allSettled([first, second])
+  await Promise.any([first, second])
+  await sent
+  local.abort()
+  remote.abort()
+  assert.equal((await results).filter(r => r.status === 'fulfilled').length, 1)
+  assert.equal((await fs.readdir(root)).filter(name => name.startsWith('szShare-')).length, 1)
+})
+
+test('an authenticated local transfer never restarts over the internet', async t => {
+  const sim = setup(t)
+  const {sent, code, root} = await sim.run()
+  await fs.writeFile(path.join(root, '비공개.bin'), 'changed')
+  await Promise.all([assert.rejects(sent, /변경/),
+    assert.rejects(receive(code, root, {...sim.options, interfaces: undefined}))])
+  assert.equal(sim.posted.length, 0)
+  assert.deepEqual(await fs.readdir(root), ['비공개.bin'])
+})
+
+test('if TCP binding is unavailable an internet-only code remains usable', async t => {
+  const sim = setup(t)
+  t.mock.method(net.Server.prototype, 'listen', function () {
+    throw Object.assign(new Error('blocked'), {code: 'EACCES'})
+  })
+  const {sent, code, root} = await sim.run()
+  assert.equal(decode(code).internet, true)
+  await Promise.all([sent, receive(code, root, sim.options)])
+  assert.equal(sim.posted.length, 2)
+})
 
 test('signaling ends before file data, direct transfer preserves all bytes', async t => {
   const sim = setup(t)
@@ -97,7 +161,7 @@ test('signaling ends before file data, direct transfer preserves all bytes', asy
   assert.deepEqual(await fs.readFile(path.join(receiver.directory, '비공개.bin')), data)
   assert.ok(sim.bytes() > data.length)
   assert.equal(sim.posted.length, 2)
-  assert.ok(!JSON.stringify(sim.posted).includes(code.slice(4)))
+  assert.ok(!JSON.stringify(sim.posted).includes(decode(code).secret.toString('base64url')))
 })
 
 test('direct connection failure never falls back to a server', async t => {

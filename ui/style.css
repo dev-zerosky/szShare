@@ -39,12 +39,6 @@ header {height: 78px; -webkit-app-region: drag; padding-right: max(var(--gutter)
 #update:enabled:hover, #update.ready {color: var(--base); background: var(--accent)}
 #network {display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); font-weight: 600}
 #network::before {content: ""; width: 8px; height: 8px; border-radius: 50%; background: #52e2bc; box-shadow: 0 0 0 4px #52e2bc18}
-.routes {display: flex; justify-content: center; gap: 22px; margin-top: 16px}
-.routes label {display: flex; align-items: center; gap: 7px; font-size: 14px; cursor: pointer}
-.routes input {margin: 0; accent-color: var(--accent); width: 16px; height: 16px}
-#routeHint {font-size: 14px}
-#upload #drop {margin-top: 16px}
-#upload #drop > img {height: clamp(90px, 18vh, 140px)}
 main {flex: 1; display: grid; place-items: center; position: relative; padding: 0 var(--gutter) 20px; min-height: 0}
 section {width: min(100%, 712px); text-align: center; animation: enter .24s ease-out}
 @keyframes enter {from {transform: translateY(6px); opacity: .3}}

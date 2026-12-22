@@ -20,7 +20,7 @@ async function verify(channel) {
     mkdirSync(locator.PackagesDir)
     copyFileSync(resolve('.build/nuget/vpk', dependencies.velopack, 'vendor',
       'update_' + channel.slice(4) + '.exe'), locator.UpdateExePath)
-    writeFileSync(locator.ManifestPath, '<package><metadata><id>szShare</id><version>0.0.1-alpha.0</version><channel>' +
+    writeFileSync(locator.ManifestPath, '<package><metadata><id>szShare</id><version>0.0.1</version><channel>' +
       channel + '</channel><mainExe>szShare.exe</mainExe></metadata></package>')
     const source = new FileSource(resolve('Releases', version, channel))
     const manager = new UpdateManager(source, undefined, locator)

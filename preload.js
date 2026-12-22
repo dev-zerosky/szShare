@@ -10,11 +10,11 @@ contextBridge.exposeInMainWorld('share', {
   onUpdate: callback => {
     ipcRenderer.on('update-status', (_, state) => callback(state))
   },
-  choose: (folder, internet) => ipcRenderer.invoke('choose', folder, internet),
-  drop: (files, internet) => {
+  choose: folder => ipcRenderer.invoke('choose', folder),
+  drop: files => {
     const paths = files.map(file => webUtils.getPathForFile(file))
     if (paths.some(p => !p)) throw new Error('파일 경로를 읽지 못했습니다.')
-    return ipcRenderer.invoke('send', paths, internet)
+    return ipcRenderer.invoke('send', paths)
   },
   destination: () => ipcRenderer.invoke('destination'),
   open: () => ipcRenderer.invoke('open'),

@@ -31,10 +31,9 @@ function displayUpdate(state) {
   button.disabled = !state || ['checking','downloading','applying'].includes(stage)
 }
 
-function displayInfo({name, host, destination, version, update}) {
+function displayInfo({name, destination, version, update}) {
   currentVersion = version
   displayUpdate(update)
-  $('local').title = host
   $('host').textContent = name
   $('dir').textContent = destination.split(/[\\/]/).filter(Boolean).pop() || destination
   $('settings').title = destination + ' · 저장 위치 변경'
@@ -77,7 +76,9 @@ function status(state) {
   const text = {
     preparing: sending ? ['파일 확인 중', '보낼 항목을 확인하고 있어요.'] : ['연결 중', '보내는 기기에 연결하고 있어요.'],
     connecting: ['직접 연결 중', '두 기기를 연결하고 있어요. 파일은 중계 서버를 거치지 않아요.'],
-    waiting: ['받기 코드가 준비됐어요', '상대방에게 코드를 공유하고 전송이 끝날 때까지 이 창을 열어 두세요.'],
+    waiting: ['받기 코드가 준비됐어요', state.localOnly
+      ? '인터넷 연결을 사용할 수 없어 같은 네트워크에서만 받을 수 있어요.'
+      : '상대방에게 코드를 공유하고 전송이 끝날 때까지 이 창을 열어 두세요.'],
     moving: sending ? ['파일 보내는 중', '상대방이 파일을 받고 있어요.'] : ['파일 받는 중', '선택한 위치에 파일을 저장하고 있어요.'],
     complete: sending ? ['파일을 보냈어요', '상대방이 모든 파일을 저장했어요.'] : ['파일을 받았어요', '저장 폴더에서 받은 파일을 확인하세요.'],
     error: ['전송할 수 없어요', state.message]
@@ -130,7 +131,7 @@ function checkCode(force = false) {
   const code = $('code').value.trim()
   if (pending || view !== 'download') return
   $('invalid').textContent = ''
-  if (!/^SZ[12]-[\w-]{40}$/.test(code)) {
+  if (!/^SZ[123]-[\w-]{40}$/.test(code)) {
     if (force || code.length >= 44) $('invalid').textContent = '올바른 받기 코드를 붙여넣어 주세요.'
     return
   }
@@ -142,13 +143,8 @@ $('send').onclick = () => show('upload')
 $('receive').onclick = () => show('download')
 $('back').onclick = $('done').onclick = () => show('home')
 $('retry').onclick = () => show(mode === 'send' ? 'upload' : 'download')
-$('internet').onchange = $('local').onchange = () => {
-  $('routeHint').textContent = $('internet').checked
-    ? '서버는 연결 정보만 교환하며, 파일은 두 기기가 직접 주고받아요.'
-    : $('local').title === '127.0.0.1' ? '현재 이 기기 안에서만 전송할 수 있어요.' : '외부 서버에 접속하지 않고 같은 네트워크 안에서 전송해요.'
-}
-$('pick').onclick = () => run(() => api.choose(false, $('internet').checked))
-$('pickFolder').onclick = () => run(() => api.choose(true, $('internet').checked))
+$('pick').onclick = () => run(() => api.choose(false))
+$('pickFolder').onclick = () => run(() => api.choose(true))
 $('settings').onclick = $('location').onclick = () => run(async () => displayInfo(await api.destination()))
 $('paste').onclick = () => run(async () => {
   $('code').value = await api.paste()
@@ -188,7 +184,7 @@ window.addEventListener('drop', event => {
   $('drop').classList.remove('over')
   if (view !== 'upload' || !$('drop').contains(event.target)) return
   const files = Array.from(event.dataTransfer.files)
-  if (files.length) run(() => api.drop(files, $('internet').checked))
+  if (files.length) run(() => api.drop(files))
   else toast('컴퓨터에 저장된 파일이나 폴더를 놓아 주세요.')
 })
 window.addEventListener('focus', () => run(async () => displayInfo(await api.info())))
