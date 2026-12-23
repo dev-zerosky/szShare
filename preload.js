@@ -5,11 +5,8 @@ const {contextBridge, ipcRenderer, webUtils} = require('electron')
 contextBridge.exposeInMainWorld('share', {
   mac: process.platform === 'darwin',
   info: () => ipcRenderer.invoke('info'),
-  checkUpdate: () => ipcRenderer.invoke('check-update'),
-  applyUpdate: () => ipcRenderer.invoke('apply-update'),
-  onUpdate: callback => {
-    ipcRenderer.on('update-status', (_, state) => callback(state))
-  },
+  openKoFi: () => ipcRenderer.invoke('openKoFi'),
+  language: choice => ipcRenderer.invoke('language', choice),
   choose: folder => ipcRenderer.invoke('choose', folder),
   drop: files => {
     const paths = files.map(file => webUtils.getPathForFile(file))

@@ -4,39 +4,38 @@ const $ = id => document.getElementById(id)
 const api = window.share
 let view, mode, timer, copied, toastTimer, pending = false
 
-function toast(message) {
+let locale = 'en-US', state, toastKey
+const t = key => i18n.translate(locale, key)
+
+function toast(key) {
+  toastKey = key
   clearTimeout(toastTimer)
-  $('toast').textContent = message
+  $('toast').textContent = t(key)
   $('toast').hidden = false
   toastTimer = setTimeout(() => { $('toast').hidden = true }, 3000)
 }
 
-let currentVersion = '', updateStatus
-function displayUpdate(state) {
-  updateStatus = state
-  const button = $('update')
-  const stage = state?.stage
-  const labels = {
-    checking: '업데이트 확인 중',
-    downloading: '업데이트 ' + (state?.percent ?? 0) + '%',
-    ready: '재시작 후 업데이트',
-    applying: '적용 중',
-    error: '업데이트 재확인'
+function displayInfo({name, destination, version, locale: selected}) {
+  $('language').value = selected
+  if (document.documentElement.lang !== selected) {
+    locale = selected
+    document.documentElement.lang = locale
+    for (const element of document.querySelectorAll('[data-t]')) {
+      element.textContent = t(element.dataset.t)
+    }
+    $('language').setAttribute('aria-label', t('language'))
+    $('version').title = t('version')
+    $('code').placeholder = t('enterCode')
+    $('code').setAttribute('aria-label', t('code'))
+    $('output').setAttribute('aria-label', t('output'))
+    if ($('invalid').textContent) $('invalid').textContent = t('invalid')
+    if (toastKey) $('toast').textContent = t(toastKey)
+    if (view === 'status') statusText(state)
   }
-  button.textContent = labels[stage] || 'v' + currentVersion
-  button.classList.toggle('ready', stage === 'ready')
-  button.title = !state ? '현재 버전' : stage === 'ready'
-    ? 'v' + state.version + ' · 앱을 닫으면 자동으로 적용됩니다.'
-    : stage === 'current' ? '최신 버전입니다. 다시 확인하기' : 'GitHub Releases에서 업데이트 확인'
-  button.disabled = !state || ['checking','downloading','applying'].includes(stage)
-}
-
-function displayInfo({name, destination, version, update}) {
-  currentVersion = version
-  displayUpdate(update)
+  $('version').textContent = 'v' + version
   $('host').textContent = name
   $('dir').textContent = destination.split(/[\\/]/).filter(Boolean).pop() || destination
-  $('settings').title = destination + ' · 저장 위치 변경'
+  $('settings').title = destination + ' · ' + t('changeLocation')
   $('location').querySelector('span').textContent = destination
   $('location').title = destination
 }
@@ -45,13 +44,16 @@ function show(id) {
   clearInterval(timer)
   clearTimeout(copied)
   view = id
+  state = copied = undefined
   pending = false
   for (const section of document.querySelectorAll('section')) section.hidden = section.id !== id
   $('settings').disabled = id === 'status'
-  $('back').hidden = !['upload', 'download'].includes(id)
+  $('back').hidden = !['upload', 'download', 'support'].includes(id)
+  $('supportLink').hidden = id !== 'home'
   $('invalid').textContent = $('code').value = $('output').value = ''
   $('drop').classList.remove('over')
   if (id === 'download') $('code').focus()
+  if (id === 'support') $('back').focus()
 }
 
 function size(bytes) {
@@ -64,29 +66,38 @@ function size(bytes) {
   return Number(bytes.toFixed(i ? 1 : 0)) + ' ' + units[i]
 }
 
-function status(state) {
-  const {stage, name, count, bytes, total} = state
-  mode = state.mode
+function statusText({mode, stage, localOnly, error, count, total, name}) {
+  const sending = mode === 'send'
+  const [heading, message] = {
+    preparing: sending ? ['preparing', 'preparingHint'] : ['connecting', 'connectingHint'],
+    connecting: ['linking', 'linkingHint'],
+    waiting: ['ready', localOnly ? 'localOnly' : 'share'],
+    moving: sending ? ['sending', 'sendingHint'] : ['receiving', 'receivingHint'],
+    complete: sending ? ['sent', 'sentHint'] : ['received', 'receivedHint'],
+    error: ['failed', error || 'retryHint']
+  }[stage]
+  $('heading').textContent = t(heading)
+  $('message').textContent = t(message)
+  if (name) {
+    const more = count > 1 ? t('more').replace('{n}', count - 1) + ' ' : ''
+    $('summary').querySelector('span').textContent = more + '· ' + size(total)
+  }
+  if (stage === 'waiting') $('copyCode').querySelector('span').textContent = t(copied ? 'copied' : 'copy')
+}
+
+function status(next) {
+  const {stage, name, bytes, total} = next
+  mode = next.mode
   if (stage === 'cancelled') return show('home')
   const sending = mode === 'send'
   const moving = stage === 'moving'
   const waiting = stage === 'waiting'
   const complete = stage === 'complete'
   const failed = stage === 'error'
-  const text = {
-    preparing: sending ? ['파일 확인 중', '보낼 항목을 확인하고 있어요.'] : ['연결 중', '보내는 기기에 연결하고 있어요.'],
-    connecting: ['직접 연결 중', '두 기기를 연결하고 있어요. 파일은 중계 서버를 거치지 않아요.'],
-    waiting: ['받기 코드가 준비됐어요', state.localOnly
-      ? '인터넷 연결을 사용할 수 없어 같은 네트워크에서만 받을 수 있어요.'
-      : '상대방에게 코드를 공유하고 전송이 끝날 때까지 이 창을 열어 두세요.'],
-    moving: sending ? ['파일 보내는 중', '상대방이 파일을 받고 있어요.'] : ['파일 받는 중', '선택한 위치에 파일을 저장하고 있어요.'],
-    complete: sending ? ['파일을 보냈어요', '상대방이 모든 파일을 저장했어요.'] : ['파일을 받았어요', '저장 폴더에서 받은 파일을 확인하세요.'],
-    error: ['전송할 수 없어요', state.message]
-  }
   show('status')
+  state = next
+  statusText(state)
   $('status').classList.toggle('mint', !sending)
-  $('heading').textContent = text[stage][0]
-  $('message').textContent = text[stage][1]
   $('indicator').className = failed ? 'error' : complete || waiting ? '' : 'busy'
   $('indicator').querySelector('use').setAttribute('href', failed ? '#alert' : waiting ? '#copy' : '#check')
   $('cancel').hidden = complete || failed
@@ -98,13 +109,11 @@ function status(state) {
   if (name) {
     const title = $('summary').querySelector('strong')
     title.textContent = title.title = name
-    $('summary').querySelector('span').textContent = (count > 1 ? '외 ' + (count - 1) + '개 ' : '') + '· ' + size(total)
   }
   $('waiting').hidden = !waiting
   $('meter').hidden = !moving
   if (waiting) {
     $('output').value = state.code
-    $('copyCode').querySelector('span').textContent = '코드 복사'
     const countdown = () => {
       const left = Math.max(0, Math.ceil((state.expires - Date.now()) / 1000))
       $('time').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
@@ -123,7 +132,7 @@ function status(state) {
 async function run(action) {
   try { await action() } catch {
     pending = false
-    toast('작업을 완료하지 못했습니다. 다시 시도해 주세요.')
+    toast('actionFailed')
   }
 }
 
@@ -132,15 +141,38 @@ function checkCode(force = false) {
   if (pending || view !== 'download') return
   $('invalid').textContent = ''
   if (!/^SZ[123]-[\w-]{40}$/.test(code)) {
-    if (force || code.length >= 44) $('invalid').textContent = '올바른 받기 코드를 붙여넣어 주세요.'
+    if (force || code.length >= 44) $('invalid').textContent = t('invalid')
     return
   }
   pending = true
   run(() => api.receive(code))
 }
 
+$('language').onchange = () => run(async () => {
+  const select = $('language')
+  select.disabled = true
+  try {
+    displayInfo(await api.language(select.value))
+  } catch (error) {
+    displayInfo(await api.info())
+    throw error
+  } finally {
+    select.disabled = false
+  }
+})
 $('send').onclick = () => show('upload')
 $('receive').onclick = () => show('download')
+$('supportLink').onclick = () => show('support')
+$('koFi').onclick = async () => {
+  $('koFi').disabled = true
+  try {
+    await api.openKoFi()
+  } catch {
+    toast('supportFailed')
+  } finally {
+    $('koFi').disabled = false
+  }
+}
 $('back').onclick = $('done').onclick = () => show('home')
 $('retry').onclick = () => show(mode === 'send' ? 'upload' : 'download')
 $('pick').onclick = () => run(() => api.choose(false))
@@ -157,15 +189,18 @@ $('copyCode').onclick = () => run(async () => {
   await api.copy($('output').value)
   clearTimeout(copied)
   const label = $('copyCode').querySelector('span')
-  label.textContent = '복사 완료'
-  copied = setTimeout(() => { label.textContent = '코드 복사' }, 1800)
+  label.textContent = t('copied')
+  copied = setTimeout(() => {
+    copied = undefined
+    label.textContent = t('copy')
+  }, 1800)
 })
 $('cancel').onclick = () => run(async () => {
   $('cancel').disabled = true
   await api.cancel()
 })
 $('open').onclick = () => run(async () => {
-  if (await api.open()) toast('저장 폴더를 열 수 없습니다.')
+  if (await api.open()) toast('openFailed')
 })
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('back').hidden) show('home')
@@ -185,20 +220,10 @@ window.addEventListener('drop', event => {
   if (view !== 'upload' || !$('drop').contains(event.target)) return
   const files = Array.from(event.dataTransfer.files)
   if (files.length) run(() => api.drop(files))
-  else toast('컴퓨터에 저장된 파일이나 폴더를 놓아 주세요.')
+  else toast('dropFailed')
 })
 window.addEventListener('focus', () => run(async () => displayInfo(await api.info())))
 document.body.classList.toggle('mac', !!api.mac)
 api.onStatus(status)
-api.onUpdate(displayUpdate)
-$('update').onclick = () => run(async () => {
-  if (updateStatus?.stage === 'ready') {
-    if (await api.applyUpdate() === 'busy') toast('전송이 끝나면 업데이트할 수 있어요.')
-  } else {
-    await api.checkUpdate()
-    if (updateStatus?.stage === 'current') toast('최신 버전을 사용 중입니다.')
-    if (updateStatus?.stage === 'error') toast('업데이트를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.')
-  }
-})
 show('home')
 run(async () => displayInfo(await api.info()))

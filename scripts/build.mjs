@@ -17,7 +17,7 @@ const hooks = registerHooks({
     return nextResolve(specifier, context)
   }
 })
-const {packager} = await import('@electron/packager')
+const {packager, defaultSanitizePackageJson} = await import('@electron/packager')
 hooks.deregister()
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)))
@@ -30,10 +30,18 @@ const arches = ['x64', 'arm64']
 const args = process.argv.slice(2)
 const preparing = args.includes('--prepare')
 const appOnly = args.includes('--app')
+const storeBuild = args.includes('--store')
+if (args.includes('--preview') && !storeBuild) throw Error('--preview requires --store')
+if (storeBuild && args.some(a => !['--store', '--preview'].includes(a))) {
+  throw Error('Use --store with optional --preview to build both architectures')
+}
 const selected = args.filter(a => !a.startsWith('--'))
 if (selected.some(a => !arches.includes(a))) throw Error('Expected x64 or arm64')
 const targets = selected.length ? selected : appOnly ? [process.arch] : arches
 if (process.platform !== 'win32') throw Error('Run the Windows build on Windows')
+const store = storeBuild
+  ? (await import('./store.mjs')).storePackage(pkg, args.includes('--preview'))
+  : null
 if (pkg.dependencies.velopack !== json('.config/dotnet-tools.json').tools.vpk.version ||
     pkg.dependencies.velopack !== json('node_modules/velopack/package.json').version ||
     electronVersion !== json('node_modules/electron/package.json').version) {
@@ -66,6 +74,7 @@ if (preparing) {
 
 // Explicitly exclude local build tools, tests, project metadata and other native binaries.
 function include(path, arch) {
+  if (store && path.startsWith('/node_modules')) return false
   if (['', '/', '/package.json', '/main.js', '/preload.js', '/node_modules', '/node_modules/@neon-rs'].includes(path)) return true
   if (/^\/(ui|lib)(\/|$)/.test(path)) return true
   if (path.endsWith('.node')) return path === '/node_modules/velopack/lib/native/velopack_nodeffi_win_' + arch + '_msvc.node'
@@ -75,11 +84,16 @@ function include(path, arch) {
 for (const arch of targets) {
   const channel = 'win-' + arch
   const [directory] = await packager({
-    dir: '.', out: 'dist', name: 'szShare', icon, appVersion: version,
+    dir: '.', out: store ? 'dist/store' : 'dist', name: 'szShare', icon, appVersion: version,
+    sanitizePackageJson: store ? [defaultSanitizePackageJson, store.sanitize] : undefined,
     platform: 'win32', arch, electronVersion, download,
     prune: false, ignore: path => !include(path, arch),
     tmpdir: resolve('.build/tmp'), overwrite: true
   })
+  if (store) {
+    store.pack(arch, directory)
+    continue
+  }
   const native = resolve(directory, 'resources/app.asar.unpacked/node_modules/velopack/lib/native/velopack_nodeffi_win_' + arch + '_msvc.node')
   if (!existsSync(native)) throw Error('Missing native module for ' + arch)
   if (appOnly) continue
@@ -103,4 +117,5 @@ for (const arch of targets) {
   console.log('Verified', full.FileName)
 }
 
-if (!appOnly && arches.every(arch => targets.includes(arch))) await buildSetup(version, icon)
+if (store) store.bundle()
+else if (!appOnly && arches.every(arch => targets.includes(arch))) await buildSetup(version, icon)

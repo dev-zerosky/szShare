@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>szShare</title>
   <link rel="stylesheet" href="style.css">
+  <script src="i18n.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -18,55 +19,67 @@
     <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="alert" viewBox="0 0 24 24"><path d="M12 5v9m0 4v1"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.8 13a5.7 5.7 0 0 1 8.2-8 5.7 5.7 0 0 1 8.2 8Z"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
   </svg>
   <header>
     <div class="brand">
       <img width="39" height="39" src="icon.png" draggable="false" alt="">szShare
-      <button id="update" type="button" aria-live="polite" disabled></button>
+      <span id="version"></span>
     </div>
-    <span id="network">기기 간 직접 전송</span>
+    <span id="network" data-t="direct"></span>
   </header>
   <main>
-    <button id="back" class="link" hidden><svg class="icon flip"><use href="#arrow"/></svg>처음으로</button>
+    <button id="back" class="link" hidden><svg class="icon flip"><use href="#arrow"/></svg><span data-t="home"></span></button>
     <section id="home">
-      <h1>파일을 어떻게 공유할까요?</h1>
-      <p>다른 네트워크에서도 파일을 두 기기 사이에 직접 전송하세요.</p>
+      <h1 data-t="question"></h1>
+      <p data-t="intro"></p>
       <div class="cards">
         <button id="send" class="card">
           <img src="send.svg" alt="" draggable="false">
-          <span class="label">파일 보내기</span>
-          <span class="detail">파일이나 폴더로 코드 만들기</span>
+          <span class="label" data-t="send"></span>
+          <span class="detail" data-t="sendHint"></span>
           <span class="go"><svg class="icon"><use href="#arrow"/></svg></span>
         </button>
         <button id="receive" class="card mint">
           <img src="receive.svg" alt="" draggable="false">
-          <span class="label">파일 받기</span>
-          <span class="detail">코드를 붙여넣어 바로 받기</span>
+          <span class="label" data-t="receive"></span>
+          <span class="detail" data-t="receiveHint"></span>
           <span class="go"><svg class="icon"><use href="#arrow"/></svg></span>
         </button>
       </div>
     </section>
+    <section id="support" hidden>
+      <img src="dev-zerosky-profile.png" alt="" width="96" height="96" draggable="false">
+      <div class="developer">dev-zerosky</div>
+      <h1 data-t="supportTitle"></h1>
+      <p data-t="supportText"></p>
+      <div class="actions">
+        <button class="primary" id="koFi"><span data-t="supportAction"></span><svg class="icon" aria-hidden="true"><use href="#external"/></svg></button>
+      </div>
+      <p class="notice" data-t="supportNotice"></p>
+    </section>
     <section id="upload" hidden>
-      <h1>파일 보내기</h1>
+      <h1 data-t="send"></h1>
       <div id="drop">
         <img src="send.svg" alt="" draggable="false">
-        <h2>여기에 파일이나 폴더를 놓으세요</h2>
+        <h2 data-t="drop"></h2>
         <div class="actions">
-          <button id="pick" class="primary">파일 선택</button>
-          <button id="pickFolder" class="secondary">폴더 선택</button>
+          <button id="pick" class="primary" data-t="files"></button>
+          <button id="pickFolder" class="secondary" data-t="folders"></button>
         </div>
       </div>
     </section>
     <section id="download" class="mint" hidden>
       <img class="small" src="receive.svg" alt="">
-      <h1>파일 받기</h1>
-      <p>신뢰하는 사람이 보낸 코드를 붙여넣으면 바로 저장돼요.</p>
+      <h1 data-t="receive"></h1>
+      <p data-t="trust"></p>
       <div class="field">
-        <input id="code" aria-label="받기 코드" placeholder="받기 코드 입력" autocomplete="off" spellcheck="false">
-        <button id="paste" class="primary"><svg class="icon"><use href="#clipboard"/></svg>붙여넣기</button>
+        <input id="code" autocomplete="off" spellcheck="false">
+        <button id="paste" class="primary"><svg class="icon"><use href="#clipboard"/></svg><span data-t="paste"></span></button>
       </div>
       <div id="invalid" role="alert"></div>
-      <button id="location" class="link"><svg class="icon"><use href="#folder"/></svg><span class="truncate"></span><b>변경</b></button>
+      <button id="location" class="link"><svg class="icon"><use href="#folder"/></svg><span class="truncate"></span><b data-t="change"></b></button>
     </section>
     <section id="status" aria-live="polite" hidden>
       <div id="indicator"><svg class="icon"><use href="#check"/></svg></div>
@@ -75,26 +88,38 @@
       <div id="summary"><svg class="icon"><use href="#folder"/></svg><strong class="truncate"></strong><span></span></div>
       <div id="waiting" hidden>
         <div class="field">
-          <input id="output" readonly aria-label="일회용 받기 코드">
-          <button id="copyCode" class="primary"><svg class="icon"><use href="#copy"/></svg><span>코드 복사</span></button>
+          <input id="output" readonly>
+          <button id="copyCode" class="primary"><svg class="icon"><use href="#copy"/></svg><span></span></button>
         </div>
-        <div class="remaining"><svg class="icon"><use href="#clock"/></svg>코드 만료까지 <b id="time"></b></div>
+        <div class="remaining"><svg class="icon"><use href="#clock"/></svg><span data-t="expires"></span> <b id="time"></b></div>
       </div>
       <div id="meter" hidden>
         <progress max="1" value="0"></progress>
         <div><span id="amount"></span><b id="percent"></b></div>
       </div>
       <div class="actions">
-        <button class="secondary" id="cancel">전송 취소</button>
-        <button class="secondary" id="done">처음으로</button>
-        <button class="primary" id="retry">다시 시도</button>
-        <button class="primary" id="open"><svg class="icon"><use href="#folder"/></svg>저장 폴더 열기</button>
+        <button class="secondary" id="cancel" data-t="cancel"></button>
+        <button class="secondary" id="done" data-t="home"></button>
+        <button class="primary" id="retry" data-t="retry"></button>
+        <button class="primary" id="open"><svg class="icon"><use href="#folder"/></svg><span data-t="open"></span></button>
       </div>
     </section>
   </main>
   <footer>
-    <span><svg class="icon"><use href="#monitor"/></svg><span id="host" class="truncate"></span></span>
-    <button class="link" id="settings"><svg class="icon"><use href="#folder"/></svg>저장 위치<span id="dir" class="truncate"></span><svg class="icon"><use href="#arrow"/></svg></button>
+    <div class="device">
+      <svg class="icon"><use href="#monitor"/></svg><span id="host" class="truncate"></span>
+      <label class="language">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+        <select id="language">
+          <option value="ko-KR" lang="ko">한국어</option>
+          <option value="en-US" lang="en">English</option>
+          <option value="ja-JP" lang="ja">日本語</option>
+          <option value="zh-CN" lang="zh-CN">简体中文</option>
+        </select>
+      </label>
+    </div>
+    <button class="link" id="supportLink"><svg class="icon" aria-hidden="true"><use href="#heart"/></svg><span data-t="supportLink"></span></button>
+    <button class="link" id="settings"><svg class="icon"><use href="#folder"/></svg><span data-t="saveTo"></span><span id="dir" class="truncate"></span><svg class="icon"><use href="#arrow"/></svg></button>
   </footer>
   <div id="toast" role="status" hidden></div>
 </body>

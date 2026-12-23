@@ -17,8 +17,13 @@
 * {box-sizing: border-box}
 [hidden], .symbols {display: none !important}
 body {display: flex; flex-direction: column; height: 100vh; margin: 0; user-select: none; letter-spacing: -.035em}
+html:lang(en) {font-family: "Segoe UI", system-ui, sans-serif}
+html:lang(ja) {font-family: "Yu Gothic UI", Meiryo, sans-serif}
+html:lang(zh) {font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif}
+html:not(:lang(ko)) body {letter-spacing: normal}
+html:not(:lang(ko)) :is(h1, h2, .label) {letter-spacing: -.025em}
 button, input {font: inherit; letter-spacing: inherit; color: inherit}
-button, .link, .actions, .brand, .remaining, footer > span, #summary {
+button, .link, .actions, .brand, .remaining, .device, #summary {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
 }
 button {
@@ -35,8 +40,7 @@ header, footer {flex: none; display: flex; justify-content: space-between; align
 header {height: 78px; -webkit-app-region: drag; padding-right: max(var(--gutter), calc(100vw - env(titlebar-area-width,100vw) + 20px))}
 .mac header {padding-left: 98px; padding-right: var(--gutter)}
 .brand {font: 750 23px/1 "Segoe UI",system-ui,sans-serif; letter-spacing: -.055em; gap: 10px}
-#update {font: 600 12px/1.4 "Segoe UI", "Malgun Gothic", sans-serif; letter-spacing: -.02em; color: var(--muted); background: var(--panel); padding: 5px 9px; border-radius: 9px; -webkit-app-region: no-drag}
-#update:enabled:hover, #update.ready {color: var(--base); background: var(--accent)}
+#version {font: 600 12px/1.4 "Segoe UI", "Malgun Gothic", sans-serif; letter-spacing: -.02em; color: var(--muted); background: var(--panel); padding: 5px 9px; border-radius: 9px}
 #network {display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); font-weight: 600}
 #network::before {content: ""; width: 8px; height: 8px; border-radius: 50%; background: #52e2bc; box-shadow: 0 0 0 4px #52e2bc18}
 main {flex: 1; display: grid; place-items: center; position: relative; padding: 0 var(--gutter) 20px; min-height: 0}
@@ -65,8 +69,26 @@ p {font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.6}
 .go .icon {width: 22px; height: 22px; stroke-width: 2.1}
 .card:hover .go {color: var(--base); background: var(--accent)}
 footer {height: 68px; border-top: 1px solid #20293b; font-size: 13px; color: var(--muted)}
-footer > span {font-family: "Segoe UI",sans-serif; font-weight: 500; letter-spacing: .01em; max-width: 45%}
+.device {max-width: 45%; justify-self: start}
+#host {font-family: "Segoe UI",sans-serif; font-weight: 500; letter-spacing: .01em}
 footer .icon {width: 17px; height: 17px}
+footer:has(#supportLink:not([hidden])) {display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px}
+footer:has(#supportLink:not([hidden])) .device {max-width: 100%}
+.language {display: flex; align-items: center; position: relative; flex: none; margin-left: 7px; padding-left: 15px}
+.language::before {content: ""; position: absolute; left: 0; height: 16px; border-left: 1px solid var(--border)}
+.language .icon {position: absolute; pointer-events: none}
+.language::after {content: ""; position: absolute; right: 3px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); pointer-events: none}
+.language:hover, .language:focus-within {color: var(--accent)}
+#language {appearance: none; cursor: pointer; background: transparent; color: inherit; border: 0; font: inherit; font-weight: 500; padding: 8px 17px 8px 24px; field-sizing: content}
+#language:focus-visible {outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 5px}
+#language option {background: var(--panel); color: var(--text)}
+#settings {justify-self: end; max-width: 100%; white-space: nowrap}
+#supportLink .icon {color: #ff9ebc}
+#supportLink:hover {color: #ff9ebc}
+#supportLink:hover .icon {fill: currentColor}
+#support img {border-radius: 50%; box-shadow: 0 0 0 2px #39466a, 0 0 32px #426aff38}
+#support .developer {margin: 10px 0 16px; color: var(--accent); font: 600 14px "Segoe UI", sans-serif}
+#support .notice {font-size: 13px; margin-top: 14px}
 .truncate {overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
 #dir {max-width: 25vw; color: var(--text)}
 #settings .icon:last-child {width: 14px}
@@ -88,7 +110,7 @@ h2 {font-size: 19px; letter-spacing: -.05em}
 .field .primary {padding: 0 16px}
 input {flex: 1; min-width: 0; padding: 0 12px; background: none; border: 0; font: 15px Consolas, monospace; letter-spacing: 0}
 .field input:focus-visible {outline: none}
-input::placeholder {font-family: "Malgun Gothic",sans-serif; color: #97a5bf}
+input::placeholder {font-family: system-ui, sans-serif; color: #97a5bf}
 #invalid {margin-top: 10px; min-height: 18px; color: var(--error); font-size: 13px}
 #location {max-width: 84%}
 #location b {color: var(--accent)}

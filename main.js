@@ -1,6 +1,8 @@
 'use strict'
 
-if (process.platform === 'win32' && !process.defaultApp) {
+const storeBuild = require('./package.json').distribution === 'ms-store'
+if (process.platform === 'win32' && !process.defaultApp && !storeBuild) {
+  // Handle installer lifecycle events only. Do not apply pending updates.
   require('velopack').VelopackApp.build().setAutoApplyOnStartup(false).run()
 }
 
@@ -9,50 +11,20 @@ const fs = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 const transfer = require('./lib/transfer')
-const {createUpdater, githubManager} = require('./lib/updater')
+const i18n = require('./ui/i18n')
 const windowColor = '#0c111e'
 nativeTheme.themeSource = 'dark'
 
-let win, active, destination, lastDirectory, settingsFile, updater
+let win, active, destination, lastDirectory, settingsFile
 
-function setupUpdates() {
-  if (process.platform !== 'win32' || !app.isPackaged) return
-  try {
-    const manager = githubManager()
-    if (manager.isPortable()) return
-    updater = createUpdater({
-      manager,
-      busy: () => Boolean(active),
-      notify: state => {
-        if (win && !win.isDestroyed()) win.webContents.send('update-status', state)
-      }
-    })
-    app.once('will-quit', () => updater.apply(false))
-    setInterval(updater.check, 6 * 60 * 60 * 1000).unref()
-    void updater.check()
-  } catch (error) {
-    console.warn('Updater unavailable:', error.message)
-  }
-}
+let language, systemLocale
 
-function describeError(error) {
-  const messages = {
-    ENOSPC: '저장 공간이 부족합니다. 다른 저장 위치를 선택해 주세요.',
-    EACCES: '파일 또는 네트워크에 접근할 권한이 없습니다.',
-    EPERM: '파일 접근 권한을 확인해 주세요.',
-    ENOENT: '파일이나 폴더를 찾을 수 없습니다.',
-    EBUSY: '다른 프로그램이 파일을 사용 중입니다.',
-    ECONNRESET: '상대 기기와 연결이 끊어졌습니다.',
-    ECONNREFUSED: '보내는 기기에 연결할 수 없습니다. 새 코드를 확인해 주세요.',
-    ETIMEDOUT: '연결 시간이 초과되었습니다. 네트워크를 확인해 주세요.',
-    ENETUNREACH: '네트워크 연결을 확인해 주세요.',
-    EHOSTUNREACH: '보내는 기기에 연결할 수 없습니다.'
-  }
-  return messages[error.code] || (/^[가-힣]/.test(error.message) ? error.message : '전송하지 못했습니다. 새 코드로 다시 시도해 주세요.')
+function currentLocale() {
+  return language ?? systemLocale
 }
 
 function start(mode, payload) {
-  if (active || updater?.status().stage === 'applying') return
+  if (active) return
   const controller = new AbortController()
   const update = state => {
     if (win && !win.isDestroyed()) win.webContents.send('status', {mode, ...state})
@@ -67,14 +39,13 @@ function start(mode, payload) {
     lastDirectory = result.directory
     update({stage: 'complete', ...result})
   }, error => {
-    update(controller.signal.aborted ? {stage: 'cancelled'} : {stage: 'error', message: describeError(error)})
+    update(controller.signal.aborted ? {stage: 'cancelled'} : {stage: 'error', error: i18n.errorKey(error)})
   }).finally(() => { active = null })
   active = {controller, promise}
 }
 
 function info() {
-  return {name: os.hostname(), destination,
-    version: app.getVersion(), update: updater?.status()}
+  return {name: os.hostname(), destination, version: app.getVersion(), locale: currentLocale()}
 }
 
 function register() {
@@ -85,17 +56,19 @@ function register() {
     })
   }
   handle('info', info)
-  handle('check-update', () => updater?.check())
-  handle('apply-update', () => {
-    if (active) return 'busy'
-    if (updater?.apply(true)) app.quit()
+  handle('openKoFi', () => shell.openExternal('https://ko-fi.com/devzerosky/?hidefeed=true&widget=true&embed=true&preview=true'))
+  handle('language', async choice => {
+    if (!i18n.locales.includes(choice)) throw new Error('Invalid language')
+    await fs.writeFile(settingsFile, JSON.stringify({dir: destination, language: choice}))
+    language = choice
+    return info()
   })
   handle('send', paths => {
     if (Array.isArray(paths) && paths.length && paths.every(p => typeof p === 'string')) start('send', paths)
   })
   handle('choose', async folder => {
     const result = await dialog.showOpenDialog(win, {
-      title: folder ? '보낼 폴더 선택' : '보낼 파일 선택',
+      title: i18n.translate(currentLocale(), folder ? 'chooseFolders' : 'chooseFiles'),
       properties: [folder ? 'openDirectory' : 'openFile', 'multiSelections']
     })
     if (!result.canceled) start('send', result.filePaths)
@@ -103,12 +76,12 @@ function register() {
   handle('destination', async () => {
     if (active) return info()
     const result = await dialog.showOpenDialog(win, {
-      title: '받은 파일 저장 위치', defaultPath: destination,
+      title: i18n.translate(currentLocale(), 'chooseDestination'), defaultPath: destination,
       properties: ['openDirectory', 'createDirectory']
     })
     if (!result.canceled) {
       const dir = result.filePaths[0]
-      await fs.writeFile(settingsFile, JSON.stringify({dir}))
+      await fs.writeFile(settingsFile, JSON.stringify({dir, language}))
       destination = dir
     }
     return info()
@@ -162,14 +135,15 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, reply) => reply(false))
+  systemLocale = i18n.systemLocale(app.getPreferredSystemLanguages())
   settingsFile = path.join(app.getPath('userData'), 'destination.json')
   destination = app.getPath('downloads')
   try {
-    const {dir} = JSON.parse(await fs.readFile(settingsFile, 'utf8'))
+    const {dir, language: saved} = JSON.parse(await fs.readFile(settingsFile, 'utf8'))
+    if (i18n.locales.includes(saved)) language = saved
     if (typeof dir === 'string' && path.isAbsolute(dir)) destination = dir
   } catch { /* First launch uses Downloads. */ }
   register()
-  setupUpdates()
   createWindow()
   app.on('activate', () => { if (!win) createWindow() })
 })

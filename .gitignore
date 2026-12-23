@@ -11,3 +11,4 @@ Releases/
 *.pfx
 *.p12
 .npmrc
+store.identity.json
