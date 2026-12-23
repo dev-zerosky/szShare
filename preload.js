@@ -5,6 +5,11 @@ const {contextBridge, ipcRenderer, webUtils} = require('electron')
 contextBridge.exposeInMainWorld('share', {
   mac: process.platform === 'darwin',
   info: () => ipcRenderer.invoke('info'),
+  toggleNearby: enabled => ipcRenderer.invoke('toggleNearby', enabled),
+  invite: id => ipcRenderer.invoke('invite', id),
+  withdraw: () => ipcRenderer.invoke('withdraw'),
+  answer: (id, accept) => ipcRenderer.invoke('answer', id, accept),
+  onNearby: callback => ipcRenderer.on('nearby', (_, state) => callback(state)),
   openKoFi: () => ipcRenderer.invoke('openKoFi'),
   language: choice => ipcRenderer.invoke('language', choice),
   choose: folder => ipcRenderer.invoke('choose', folder),

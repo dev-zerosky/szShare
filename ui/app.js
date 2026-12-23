@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id)
 const api = window.share
 let view, mode, timer, copied, toastTimer, pending = false
 
-let locale = 'en-US', state, toastKey
+let locale = 'en-US', state, toastKey, discovery
 const t = key => i18n.translate(locale, key)
 
 function toast(key) {
@@ -15,7 +15,7 @@ function toast(key) {
   toastTimer = setTimeout(() => { $('toast').hidden = true }, 3000)
 }
 
-function displayInfo({name, destination, version, locale: selected}) {
+function displayInfo({name, destination, version, locale: selected, discovery}) {
   $('language').value = selected
   if (document.documentElement.lang !== selected) {
     locale = selected
@@ -38,6 +38,61 @@ function displayInfo({name, destination, version, locale: selected}) {
   $('settings').title = destination + ' · ' + t('changeLocation')
   $('location').querySelector('span').textContent = destination
   $('location').title = destination
+  $('savePath').title = $('savePath').textContent = destination
+  displayNearby(discovery)
+}
+
+function formatPin(pin) {
+  return pin.slice(0, 3) + ' ' + pin.slice(3)
+}
+
+function displayNearby(next) {
+  if (!next) return
+  discovery = next
+  const {enabled, unavailable, pin, devices, inviting, request} = next
+  if (state?.stage === 'waiting') statusText(state)
+  $('network').hidden = false
+  $('network').setAttribute('aria-checked', String(enabled))
+  $('network').title = t(enabled ? 'hideDevice' : 'showDevice')
+  const host = $('host')
+  host.title = pin ? host.textContent + ' · ' + formatPin(pin) : host.textContent
+  $('nearby').hidden = !enabled
+  $('withdraw').hidden = !inviting
+  const names = devices.map(device => device.name.trim().normalize().toLowerCase())
+  const duplicates = new Set(names.filter((name, i) => names.indexOf(name) !== i))
+  const hint = duplicates.size ? 'matchDevice' : 'selectDevice'
+  $('nearbyHint').textContent = inviting ? t('inviting').replace('{device}', () => inviting)
+    : t(unavailable ? 'noLan' : devices.length ? hint : 'looking')
+  $('devices').replaceChildren()
+  if (!inviting) {
+    for (const [index, device] of devices.entries()) {
+      const button = document.createElement('button')
+      const label = document.createElement('span')
+      label.className = 'truncate'
+      label.textContent = device.name
+      button.append(label)
+      const digits = formatPin(device.pin)
+      button.title = device.name + ' · ' + digits
+      if (duplicates.has(names[index])) {
+        const badge = document.createElement('b')
+        badge.textContent = digits
+        button.append(badge)
+      }
+      button.onclick = () => run(async () => {
+        const error = await api.invite(device.id)
+        if (error) toast(error)
+      })
+      $('devices').append(button)
+    }
+  }
+  const dialog = $('request')
+  if (request) {
+    const {device, ip, summary} = request
+    $('sender').textContent = device + ' · ' + ip
+    $('offerFile').textContent = summary.name
+    $('offerSize').textContent = summaryText(summary)
+    if (!dialog.open) dialog.showModal()
+  } else if (dialog.open) dialog.close()
 }
 
 function show(id) {
@@ -66,12 +121,18 @@ function size(bytes) {
   return Number(bytes.toFixed(i ? 1 : 0)) + ' ' + units[i]
 }
 
+function summaryText({count, total}) {
+  const more = count > 1 ? t('more').replace('{n}', count - 1) + ' ' : ''
+  return more + '· ' + size(total)
+}
+
 function statusText({mode, stage, localOnly, error, count, total, name}) {
   const sending = mode === 'send'
+  const shareHint = discovery?.enabled && !discovery.unavailable ? 'shareNearby' : 'share'
   const [heading, message] = {
     preparing: sending ? ['preparing', 'preparingHint'] : ['connecting', 'connectingHint'],
     connecting: ['linking', 'linkingHint'],
-    waiting: ['ready', localOnly ? 'localOnly' : 'share'],
+    waiting: ['ready', localOnly ? 'localOnly' : shareHint],
     moving: sending ? ['sending', 'sendingHint'] : ['receiving', 'receivingHint'],
     complete: sending ? ['sent', 'sentHint'] : ['received', 'receivedHint'],
     error: ['failed', error || 'retryHint']
@@ -79,8 +140,7 @@ function statusText({mode, stage, localOnly, error, count, total, name}) {
   $('heading').textContent = t(heading)
   $('message').textContent = t(message)
   if (name) {
-    const more = count > 1 ? t('more').replace('{n}', count - 1) + ' ' : ''
-    $('summary').querySelector('span').textContent = more + '· ' + size(total)
+    $('summary').querySelector('span').textContent = summaryText({count, total})
   }
   if (stage === 'waiting') $('copyCode').querySelector('span').textContent = t(copied ? 'copied' : 'copy')
 }
@@ -148,6 +208,20 @@ function checkCode(force = false) {
   run(() => api.receive(code))
 }
 
+$('network').onclick = () => run(async () => {
+  $('network').disabled = true
+  try { await api.toggleNearby(!discovery.enabled) } finally { $('network').disabled = false }
+})
+$('withdraw').onclick = () => run(() => api.withdraw())
+function answer(accept) {
+  if (discovery.request) run(() => api.answer(discovery.request.id, accept))
+}
+$('accept').onclick = () => answer(true)
+$('decline').onclick = () => answer(false)
+$('request').oncancel = event => {
+  event.preventDefault()
+  answer(false)
+}
 $('language').onchange = () => run(async () => {
   const select = $('language')
   select.disabled = true
@@ -203,7 +277,7 @@ $('open').onclick = () => run(async () => {
   if (await api.open()) toast('openFailed')
 })
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !$('back').hidden) show('home')
+  if (event.key === 'Escape' && !$('request').open && !$('back').hidden) show('home')
 })
 window.addEventListener('dragover', event => {
   event.preventDefault()
@@ -224,6 +298,7 @@ window.addEventListener('drop', event => {
 })
 window.addEventListener('focus', () => run(async () => displayInfo(await api.info())))
 document.body.classList.toggle('mac', !!api.mac)
+api.onNearby(displayNearby)
 api.onStatus(status)
 show('home')
 run(async () => displayInfo(await api.info()))

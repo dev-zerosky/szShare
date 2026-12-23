@@ -41,8 +41,13 @@ header {height: 78px; -webkit-app-region: drag; padding-right: max(var(--gutter)
 .mac header {padding-left: 98px; padding-right: var(--gutter)}
 .brand {font: 750 23px/1 "Segoe UI",system-ui,sans-serif; letter-spacing: -.055em; gap: 10px}
 #version {font: 600 12px/1.4 "Segoe UI", "Malgun Gothic", sans-serif; letter-spacing: -.02em; color: var(--muted); background: var(--panel); padding: 5px 9px; border-radius: 9px}
-#network {display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); font-weight: 600}
-#network::before {content: ""; width: 8px; height: 8px; border-radius: 50%; background: #52e2bc; box-shadow: 0 0 0 4px #52e2bc18}
+#network {-webkit-app-region: no-drag; padding: 9px 0; font-size: 13px; color: var(--muted)}
+#network:hover {color: var(--text)}
+#devices b {font: 600 13px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--accent); white-space: nowrap}
+.switch {width: 31px; border-radius: 12px; padding: 3px; background: #44526b}
+.switch::before {content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text)}
+#network[aria-checked=true] .switch {background: #5ce5cd}
+#network[aria-checked=true] .switch::before {transform: translateX(13px); background: var(--base)}
 main {flex: 1; display: grid; place-items: center; position: relative; padding: 0 var(--gutter) 20px; min-height: 0}
 section {width: min(100%, 712px); text-align: center; animation: enter .24s ease-out}
 @keyframes enter {from {transform: translateY(6px); opacity: .3}}
@@ -124,6 +129,23 @@ input::placeholder {font-family: system-ui, sans-serif; color: #97a5bf}
 #summary strong {max-width: 55%; color: var(--text)}
 .remaining {margin: 18px auto 8px; color: var(--muted); font-size: 14px}
 .remaining b {color: var(--accent); font-variant-numeric: tabular-nums}
+#status:has(#nearby:not([hidden])):has(#waiting:not([hidden])) #indicator {display: none}
+#nearby {margin: 10px auto 0; border-top: 1px solid var(--border); padding-top: 14px; max-width: 590px}
+#nearbyHint {font-size: 14px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+#devices {display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; overflow-y: auto; max-height: 96px; margin-top: 9px; padding: 3px}
+#devices:empty {display: none}
+#devices button {min-width: 0; max-width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; height: 40px; font-size: 14px; gap: 12px}
+#devices button:hover {background: var(--tint); border-color: var(--accent)}
+#devices button:focus-visible {outline-offset: 0}
+#withdraw {color: var(--accent)}
+#request {width: min(440px, 90vw); padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--base); text-align: center; color: var(--text); overflow-wrap: anywhere}
+#request::backdrop {background: #030713bb; backdrop-filter: blur(5px)}
+#request .actions {display: flex}
+#offerSummary {background: var(--panel); padding: 14px; margin: 20px auto; border-radius: 14px}
+#offerFile {unicode-bidi: isolate}
+#offerSize {font-size: 14px; color: var(--accent); margin-left: 7px}
+#offerHint, #savePath {font-size: 14px}
+#savePath {color: var(--text)}
 #meter {max-width: 490px; margin: 24px auto}
 progress {display: block; width: 100%; height: 10px; appearance: none}
 progress::-webkit-progress-bar {background: var(--tint); border-radius: 10px}
@@ -138,6 +160,9 @@ progress::-webkit-progress-value {background: var(--accent); border-radius: 10px
   input {font-size: 14px}
 }
 @media(max-height: 590px) {
+  #status:has(#waiting:not([hidden])) :is(#summary, .field, .remaining, .actions) {margin-top: 12px}
+  #nearby {margin-top: 3px; padding-top: 10px}
+  #devices {max-height: 48px}
   header, footer {height: 58px}
   main {padding-bottom: 5px}
   #drop {margin-top: 20px; padding-bottom: 22px}

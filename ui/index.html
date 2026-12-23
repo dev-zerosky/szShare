@@ -27,7 +27,9 @@
       <img width="39" height="39" src="icon.png" draggable="false" alt="">szShare
       <span id="version"></span>
     </div>
-    <span id="network" data-t="direct"></span>
+    <button id="network" role="switch" aria-checked="false" hidden>
+      <span data-t="nearby"></span><span class="switch"></span>
+    </button>
   </header>
   <main>
     <button id="back" class="link" hidden><svg class="icon flip"><use href="#arrow"/></svg><span data-t="home"></span></button>
@@ -92,6 +94,11 @@
           <button id="copyCode" class="primary"><svg class="icon"><use href="#copy"/></svg><span></span></button>
         </div>
         <div class="remaining"><svg class="icon"><use href="#clock"/></svg><span data-t="expires"></span> <b id="time"></b></div>
+        <div id="nearby" hidden>
+          <div id="nearbyHint" role="status"></div>
+          <div id="devices"></div>
+          <button class="link" id="withdraw" data-t="withdraw" hidden></button>
+        </div>
       </div>
       <div id="meter" hidden>
         <progress max="1" value="0"></progress>
@@ -121,6 +128,17 @@
     <button class="link" id="supportLink"><svg class="icon" aria-hidden="true"><use href="#heart"/></svg><span data-t="supportLink"></span></button>
     <button class="link" id="settings"><svg class="icon"><use href="#folder"/></svg><span data-t="saveTo"></span><span id="dir" class="truncate"></span><svg class="icon"><use href="#arrow"/></svg></button>
   </footer>
+  <dialog id="request" class="mint" aria-labelledby="requestTitle" aria-describedby="sender offerSummary offerHint">
+    <h2 id="requestTitle" data-t="incoming"></h2>
+    <p id="sender"></p>
+    <div id="offerSummary"><strong id="offerFile"></strong><span id="offerSize"></span></div>
+    <p id="offerHint" data-t="offerHint"></p>
+    <p id="savePath" class="truncate"></p>
+    <div class="actions">
+      <button id="decline" class="secondary" data-t="decline" autofocus></button>
+      <button id="accept" class="primary" data-t="accept"></button>
+    </div>
+  </dialog>
   <div id="toast" role="status" hidden></div>
 </body>
 </html>
