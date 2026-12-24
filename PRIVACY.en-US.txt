@@ -1,0 +1,74 @@
+szShare Privacy Policy
+
+Publisher  dev-zerosky
+Applies to  szShare for the Microsoft Store and szShare Web, including the progressive web app (PWA)
+
+szShare is a Windows app and web service for transferring files and folders directly between two devices. You do not need an account or a login. The publisher does not operate a server that stores your files. The app contains no advertising or tools that track user behavior.
+
+1. Sending files
+
+szShare reads the names, folder structure, file sizes and contents of the files and folders you select. It sends them to the person who connects using a transfer code, a nearby device request, a QR code or a link. Selecting a folder includes all its subfolders and files. The recipient can see any personal information in the file names or contents.
+
+The app encrypts the file list and contents before transmission. It never sends them to a relay server, even in encrypted form. If the devices cannot connect directly, the transfer stops.
+
+2. Nearby devices, transfer codes, the clipboard, QR codes and links
+
+Nearby device discovery is on by default. While waiting to send, the app broadcasts discovery requests on the local network. While waiting to receive, it responds with the device’s display name (by default, the computer name), local IP address, port and a temporary public key. These requests and responses contain no file information or transfer codes. On a public network, others may see your device name. Turn off “Nearby devices” in the upper right corner of the app to stop sending and answering discovery requests.
+
+When you select a nearby device, the app sends it an encrypted summary before the recipient accepts. This includes the sending device’s display name, the name of the first item, the number of items and files, and the total size. The app sends the file list and contents only after the recipient accepts. Before sending a request, you can hover over the device name and compare the six-digit identifier with the one on the other device. Turning off discovery does not disable the external services used for transfer code connections.
+
+Each transfer code is valid for one transfer. A connection can be initiated within 10 minutes of issue. The code contains information used to authenticate the connection and, when local connections are supported, the sending device’s private IP address and port number. Anyone with the code can receive the files. Share it only with someone you trust.
+
+“Copy code” places the transfer code on the Windows clipboard. “Copy link” and “Copy request link” copy the full URL, including the secret in the QR code. When you select “Paste” or paste manually, the app checks whether the text is a transfer code or szShare link. If the format is valid, it tries to connect. With a transfer code or download link, the desktop app saves the files automatically after authentication. With a request link, you must select the files yourself. The app sends their contents after the other person accepts.
+
+The app does not continuously monitor your clipboard. Copies may remain in your clipboard history or messaging service after a code or link expires. You can delete them in Windows or in the relevant service.
+
+The transfer page at https://www.dev-zerosky.com/szshare opens when you scan a QR code or follow a link. The two devices can connect directly via WebRTC over mobile data or different Wi-Fi networks. The one-time secret comes after the # in the URL. It is not part of the page request. The browser uses it to authenticate the other device and encrypt the transfer.
+
+If the PC cannot reach the connection service, it serves a temporary HTTP page on the local network. In this case, the QR code and link also contain the PC’s private IP address and port. Use this page only on a trusted network, as it could be modified in transit.
+
+QR codes and links are valid for up to 10 minutes. Closing the QR window leaves the link active. The app stops accepting new connections when you select “End link”, the transfer starts or the link expires. Links may remain in your camera or browser history. Share QR codes and links only with the intended recipient.
+
+During connection, each device may learn the IP address the other device uses. When a PC sends files, a browser connected by QR code or link may display the first item’s name, the number of items and files, and the total size. When a browser requests a transfer to a PC, it first sends file names and sizes. It sends the contents after the PC accepts. Saved files and browser history can be deleted on the receiving device.
+
+Codes and internet links created on the web also use the connection service. Between two browsers, the file list and contents go directly to the other device. With a transfer code, the file list and some data may reach the receiving device before you choose a save location. With a file request link, only the file list and sizes are sent to the requester before approval.
+
+3. External services
+
+The app may contact the following services when you create or use a PC transfer code, prepare a QR code or link, or open a transfer page. A record of that contact may exist even if you ultimately use a local connection or cancel the transfer.
+
+• szShare connection service and mobile page (www.dev-zerosky.com), Cloudflare proxy
+The publisher’s server provides the mobile page and processes temporary connection identifiers and encrypted WebRTC connection information. The server and Cloudflare may process your IP address, request path, access time and related connection information. The app does not send the original transfer code, QR secret, decryption key, file list or file contents to these services.
+
+• Google and Cloudflare STUN servers
+These servers identify the device’s public-facing IP address and port. The providers may process network information such as your IP address and port. The other device may also learn the IP address used for the connection.
+
+Depending on where the service providers’ servers are located, connection information may be processed outside your country. For details, see their privacy policies below.
+
+Google  https://policies.google.com/privacy?hl=en
+Cloudflare  https://www.cloudflare.com/privacypolicy/
+
+• Optional support for the developer
+“Support on Ko-fi” opens the devzerosky contribution form on Ko-fi in your default browser. szShare does not add transfer codes, file information or your computer name to the URL. It does not collect payment information in the app. Information you enter on the external page is subject to the privacy policies of Ko-fi and your payment provider.
+
+Support link  https://ko-fi.com/devzerosky/?hidefeed=true&widget=true&embed=true&preview=true
+
+4. Information stored on your device and how to delete it
+
+• The web app saves your language selection in the browser’s local storage. It caches static files such as pages, scripts, styles, icons and licenses so the home screen can open offline. The service worker’s cache list excludes transferred files, transfer codes, links and connection information. Clear site data in your browser to remove these settings and cached files. Delete downloaded files separately.
+• The device name shown in the lower left defaults to your computer name. You can enter a different name or leave it blank to restore the default.
+• When minimized, the app may show Windows notifications for transfer requests, completed transfers or failures. They do not include device names, file names, save paths or links.
+• The app keeps the file list in memory so you can review the transfer result. If a transfer fails or expires, it may temporarily retain the selected paths and file information in memory for a retry. Closing the result screen, starting another transfer or quitting the app clears the selection.
+• The desktop app stores the device display name, display language, save location and discovery setting in destination.json. To restore the computer name, system language and default Downloads folder and turn discovery back on, quit the app and delete this file.
+• The desktop app saves received files in a folder whose name begins with szShare- in your chosen location. You can delete them in File Explorer. Uninstalling the app may leave these files on your device.
+• The app does not keep a separate database of transfer history or transfer codes. The publisher cannot view or recover your transfers.
+
+5. Your choices and rights
+
+Check your selection before sending and your save location before receiving. You can cancel while waiting or during a transfer. If a transfer is canceled or fails, the app tries to delete partially saved files. If files remain after an unexpected shutdown, delete them from the save folder.
+
+You cannot remotely recall files already delivered. Ask the recipient to delete them if needed. To avoid attempts to contact external services, do not select files to send on the PC, enter a code or link, create a share link or open the QR transfer window. The app has no separate setting to block only external service connections.
+
+6. Changes to this policy
+
+We will describe any changes to this privacy policy on this page.

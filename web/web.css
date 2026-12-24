@@ -1,0 +1,74 @@
+body {height: auto; min-height: 100vh; min-height: 100dvh; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); -webkit-tap-highlight-color: transparent}
+body > :is(header, footer, main) {width: min(100%, 1080px); margin-inline: auto; padding-inline: var(--gutter)}
+header {-webkit-app-region: auto}
+#windowButtons {align-self: center; margin-top: 0; margin-left: 0}
+main {grid-template-columns: minmax(0, 1fr); padding-block: 26px 36px; flex: 1 0 auto}
+section, #details {min-width: 0; overflow-wrap: anywhere}
+section {width: min(100%, 712px)}
+h1, h2, p {text-wrap: balance}
+html:lang(ko) :is(h1, h2, p, button) {word-break: keep-all}
+a.primary {display: inline-flex; align-items: center; justify-content: center; font-weight: 650; text-decoration: none}
+button, a, input, select {touch-action: manipulation}
+.actions {display: flex; flex-wrap: wrap}
+.back {margin-top: 22px}
+.go {font: 22px/1 system-ui}
+.compatibility {margin-top: 24px; font-size: 14px; white-space: pre-line}
+.privacy {display: inline-flex; align-items: center; gap: 7px; font-size: 13px}
+.privacy .icon {color: #5ce5cd}
+.language {padding: 0; margin: 0}
+.language::before {display: none}
+#status {width: min(100%, 600px)}
+#details {margin: 20px auto; font-size: 14px; color: var(--muted)}
+#details summary {cursor: pointer; color: var(--accent)}
+#details strong {color: var(--text)}
+#details #info {color: var(--muted)}
+#fileItems {max-height: 190px}
+#fileItems:empty {display: none}
+#fileItems li {gap: 10px; overflow-wrap: anywhere; text-align: left}
+#fileItems li span {flex: none}
+#linkBox {margin: 14px auto 0; display: flex; gap: 12px}
+#url {font-size: 13px; background: var(--panel); border-radius: 10px; width: 0; min-height: 36px}
+#decision .primary, #qrDialog button, #help button {margin-top: 18px}
+#qrDialog {width: min(480px, 94vw)}
+#phoneCode {width: min(270px, 100%, 43vh)}
+#help p {text-align: start; font-size: 14px}
+#help a {display: block; width: fit-content; margin: 0 auto; color: var(--accent)}
+#help p + a {margin-top: 10px}
+.notice, #countdown {color: var(--accent); font-size: 14px; margin-top: 16px}
+#countdown:empty, #warning:empty {display: none}
+#warning {color: #ffd29a}
+#indicator {font-size: 30px}
+#toast {max-width: 92vw; white-space: normal; text-align: center}
+@media(max-width: 680px) {
+  :root {--gutter: clamp(16px, 5vw, 26px)}
+  header {height: 65px}
+  .brand {font-size: 21px; gap: 8px}
+  .brand img {height: 34px; width: 34px}
+  #windowButtons button {width: 36px; height: 40px}
+  main {padding-block: 18px 26px}
+  .cards {grid-template-columns: 1fr; gap: 15px; margin-top: 26px}
+  .card {height: clamp(134px, 21dvh, 185px); padding: 0 44px 0 36%; justify-content: center; border-radius: 20px}
+  .card img {position: absolute; left: 2%; top: 10%; height: 80%; width: 33%; margin: 0}
+  .go {width: 27px; height: 27px; right: 12px; bottom: calc(50% - 14px); font-size: 17px}
+  .label {font-size: clamp(17px, 4.9vw, 22px); text-align: left}
+  .detail {font-size: 13px; text-align: left}
+  h1 {font-size: 24px}
+  p {font-size: 14px}
+  .actions {gap: 10px}
+  :is(.primary, .secondary), .field .primary {padding-inline: 15px; font-size: 14px}
+  .field {margin-top: 18px; padding: 6px}
+  input, #url {font-size: 16px; padding-inline: 7px}
+  #output {font-size: 14px}
+  .small {height: 115px}
+  #drop {padding-inline: 10px}
+  footer {height: 62px}
+  .privacy {font-size: 12px}
+  dialog {padding: 21px}
+  .remaining {font-size: 13px}
+}
+@media(max-width: 359px) {
+  #version {display: none}
+  .card {padding-left: 30%}
+  .card img {width: 26%}
+  .privacy .icon {display: none}
+}

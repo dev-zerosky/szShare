@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c111e">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://www.dev-zerosky.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>szShare</title>
+  <link rel="manifest" href="/szshare/manifest.webmanifest">
+  <link rel="icon" href="@asset/icon-192.png">
+  <link rel="apple-touch-icon" href="@asset/icon-192.png">
+  <link rel="stylesheet" href="@asset/style.css">
+  <link rel="stylesheet" href="@asset/web.css">
+  <!-- scripts -->
+</head>
+<body>
+  <header>
+    <div class="brand"><img alt="" width="39" height="39" src="@asset/icon-192.png">szShare <span id="version">Web</span></div>
+    <div id="windowButtons">
+      <button id="install" hidden data-label="install"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
+      <button id="supportLink" data-label="supportLink"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21 3.5 12.5C-2 6 6-1 12 6c6-7 14 0 8.5 6.5Z"/></svg></button>
+      <button id="helpButton" data-label="help"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1-2 2.3m0 3h.01"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="home">
+      <h1 data-t="question"></h1>
+      <p data-t="intro"></p>
+      <div class="cards">
+        <button id="send" class="card">
+          <img src="@asset/send.svg" alt="" draggable="false">
+          <span class="label" data-t="send"></span><span class="detail" data-t="sendHint"></span>
+          <span class="go">→</span>
+        </button>
+        <button id="receive" class="card mint">
+          <img src="@asset/receive.svg" alt="" draggable="false">
+          <span class="label" data-t="receive"></span><span class="detail" data-t="receiveHint"></span>
+          <span class="go">→</span>
+        </button>
+      </div>
+      <p class="compatibility" data-t="appCompatibility"></p>
+    </section>
+    <section id="upload" hidden>
+      <h1 data-t="send"></h1>
+      <div id="drop">
+        <img src="@asset/send.svg" alt="">
+        <h2 data-t="drop"></h2>
+        <div class="actions">
+          <button id="pick" class="primary" data-t="files"></button>
+          <button id="pickFolder" class="secondary" data-t="folders"></button>
+        </div>
+      </div>
+      <button class="link back" data-t="home"></button>
+    </section>
+    <section id="download" class="mint" hidden>
+      <img class="small" src="@asset/receive.svg" alt="">
+      <h1 data-t="receive"></h1>
+      <p data-t="pasteHelp"></p>
+      <div class="field">
+        <input id="code" data-label="code" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="200">
+        <button class="primary" id="paste" data-t="paste"></button>
+      </div>
+      <p id="invalid" role="alert"></p>
+      <div class="actions">
+        <button id="request" class="secondary phoneAction" data-t="makeRequest"></button>
+        <button id="connect" class="primary" data-t="receive"></button>
+      </div>
+      <button class="link back" data-t="home"></button>
+    </section>
+    <section id="status" hidden>
+      <div id="indicator" hidden></div>
+      <h1 id="heading" aria-live="polite"></h1>
+      <p id="hint"></p>
+      <details id="details" hidden>
+        <summary><strong id="name"></strong> <span id="info"></span></summary>
+        <ul id="fileItems"></ul>
+        <button class="link" id="moreItems" data-t="showMore"></button>
+      </details>
+      <div id="waiting" hidden>
+        <div id="codeBox" class="field">
+          <input id="output" readonly data-label="output">
+          <button class="primary" id="copyCode" data-t="copy"></button>
+        </div>
+        <div class="remaining"><span data-t="expires"></span><b id="time"></b></div>
+        <div class="actions">
+          <button id="copyLink" class="secondary phoneAction" data-t="copyLink"></button>
+          <button id="qr" class="secondary phoneAction">QR</button>
+        </div>
+        <div id="linkBox" hidden>
+          <input readonly id="url" data-label="copyLink">
+          <button id="endLink" class="link" data-t="endLink"></button>
+        </div>
+        <p class="notice" data-t="phoneTrust"></p>
+      </div>
+      <div id="meter" hidden>
+        <progress max="1" value="0"></progress>
+        <div><span id="amount"></span><b id="percent"></b></div>
+        <div><span id="speed"></span><span id="eta"></span></div>
+      </div>
+      <div id="decision" hidden>
+        <p id="warning"></p>
+        <button class="primary" id="start"></button>
+      </div>
+      <p id="countdown" role="timer"></p>
+      <div class="actions">
+        <button id="cancel" class="secondary" data-t="cancel"></button>
+        <button id="retry" class="secondary" data-t="retry" hidden></button>
+        <a class="primary" id="save" hidden data-t="downloadFile"></a>
+        <button id="done" class="primary" data-t="home" hidden></button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <label class="language">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      <select id="language" data-label="language">
+        <option value="ko-KR">한국어</option><option value="en-US">English</option>
+        <option value="ja-JP">日本語</option><option value="zh-CN">简体中文</option>
+      </select>
+    </label>
+    <span class="privacy"><svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-t="direct"></span></span>
+  </footer>
+  <input type="file" multiple id="picker" hidden>
+  <input type="file" multiple webkitdirectory id="directory" hidden>
+  <div id="homeDrop" hidden><strong data-t="drop"></strong></div>
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <h2 id="qrTitle" data-t="scan"></h2><p data-t="phoneOnline"></p>
+    <canvas id="phoneCode"></canvas><p class="notice" data-t="phoneTrust"></p>
+    <button class="secondary close" data-t="close"></button>
+  </dialog>
+  <dialog id="help" aria-label="szShare">
+    <h2 data-t="help"></h2>
+    <p data-t="webHelp"></p><p data-t="ipNotice"></p>
+    <p data-t="appCompatibility"></p><p data-t="webLimits"></p><p data-t="installHelp"></p>
+    <a class="link" href="@asset/licenses.txt" target="_blank" rel="noopener noreferrer" data-t="viewLicenses"></a>
+    <a id="privacyPolicy" class="link" href="@asset/privacy.txt" hreflang="ko-KR" target="_blank" rel="noopener noreferrer" data-t="viewPrivacy"></a>
+    <div><button class="secondary close" data-t="close"></button></div>
+  </dialog>
+  <dialog id="support" aria-label="Ko-fi">
+    <img src="@asset/dev-zerosky-profile.webp" alt="" width="86" height="86">
+    <div class="developer">dev-zerosky</div>
+    <h2 data-t="supportTitle"></h2><p data-t="supportText"></p>
+    <div class="actions"><button class="secondary close" data-t="close"></button>
+      <a class="primary" href="https://ko-fi.com/devzerosky/?hidefeed=true&amp;widget=true&amp;embed=true&amp;preview=true" target="_blank" rel="noopener noreferrer" data-t="supportAction"></a>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

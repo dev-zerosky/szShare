@@ -82,7 +82,6 @@ export function storePackage(pkg, preview) {
   return {
     sanitize(metadata) {
       delete metadata.dependencies
-      metadata.distribution = 'ms-store'
       return metadata
     },
     pack(arch, directory) {

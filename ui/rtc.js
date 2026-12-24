@@ -1,10 +1,10 @@
 'use strict'
 
-// Runs in an isolated, hidden Electron window with no application UI.
+// Shared by the isolated Electron WebRTC window and the standalone web app.
 // Only STUN for address discovery. Never configure TURN or add trickled candidates.
 function startRTC(port, iceServers = [
   {urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']}
-]) {
+], phone = false) {
   const pc = new RTCPeerConnection({iceServers})
   const dc = pc.createDataChannel('szShare', {negotiated: true, id: 0, ordered: true})
   dc.binaryType = 'arraybuffer'
@@ -25,15 +25,27 @@ function startRTC(port, iceServers = [
     if (['failed', 'closed'].includes(pc.connectionState)) close()
   }
   dc.onclose = dc.onerror = close
-  dc.onopen = () => {
-    const transport = pc.sctp.transport.iceTransport
+  dc.onopen = async () => {
+    const transport = pc.sctp?.transport?.iceTransport
     const direct = new Set(['host', 'srflx', 'prflx'])
-    const verify = () => {
-      const pair = transport.getSelectedCandidatePair?.()
-      if (!direct.has(pair?.local?.type) || !direct.has(pair?.remote?.type)) close()
+    const verify = async () => {
+      try {
+        const pair = transport?.getSelectedCandidatePair?.()
+        if (pair) {
+          if (!direct.has(pair.local?.type) || !direct.has(pair.remote?.type)) close()
+          return
+        }
+        // Browsers without getSelectedCandidatePair must still prove a direct path.
+        const stats = await pc.getStats()
+        const values = Array.from(stats.values())
+        const id = values.find(s => s.type === 'transport' && s.selectedCandidatePairId)?.selectedCandidatePairId
+        const selected = id ? stats.get(id) : values.find(s => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded')
+        if (!direct.has(stats.get(selected?.localCandidateId)?.candidateType) ||
+            !direct.has(stats.get(selected?.remoteCandidateId)?.candidateType)) close()
+      } catch { close() }
     }
-    transport.onselectedcandidatepairchange = verify
-    verify()
+    if (transport) transport.onselectedcandidatepairchange = verify
+    await verify()
     if (!stopped) opened.resolve()
   }
   dc.onmessage = ({data}) => {
@@ -57,6 +69,7 @@ function startRTC(port, iceServers = [
       if (pc.iceGatheringState === 'complete') gathered.resolve()
     }
     await pc.setLocalDescription()
+    if (pc.iceGatheringState === 'complete') gathered.resolve()
     const timer = setTimeout(gathered.resolve, 5000)
     await gathered.promise
     clearTimeout(timer)
@@ -71,7 +84,8 @@ function startRTC(port, iceServers = [
       }
       if (stopped) throw new Error('closed')
       dc.send(bytes.subarray(i, i + 16384))
-      outstanding++
+      // Phones acknowledge complete encrypted blocks in the file protocol.
+      if (!phone) outstanding++
     }
   }
 
@@ -94,7 +108,8 @@ function startRTC(port, iceServers = [
       if (kind === 'ack') {
         if (!unacknowledged) return close()
         unacknowledged--
-        return dc.send('')
+        if (!phone) dc.send('')
+        return
       }
       if (kind === 'close') return close()
       post('result', await call(kind, data))
@@ -105,5 +120,6 @@ function startRTC(port, iceServers = [
 
 if (typeof require === 'function') {
   require('electron').ipcRenderer.once('rtc-port', (event, mode) =>
-    startRTC(event.ports[0], mode === 'loopback' ? [] : undefined))
+    startRTC(event.ports[0], mode === 'loopback' || mode === 'phone-loopback' ? [] : undefined,
+      mode === 'phone' || mode === 'phone-loopback'))
 }

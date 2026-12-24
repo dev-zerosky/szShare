@@ -1,0 +1,14 @@
+{
+  "id": "/szshare/",
+  "name": "szShare",
+  "short_name": "szShare",
+  "start_url": "/szshare/",
+  "scope": "/szshare/",
+  "display": "standalone",
+  "background_color": "#0c111e",
+  "theme_color": "#0c111e",
+  "icons": [
+    {"src": "@asset/icon-192.png", "type": "image/png", "sizes": "192x192"},
+    {"src": "@asset/icon.png", "type": "image/png", "sizes": "512x512"}
+  ]
+}

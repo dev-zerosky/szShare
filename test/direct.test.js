@@ -7,7 +7,11 @@ const path = require('node:path')
 const {randomBytes} = require('node:crypto')
 const {EventEmitter} = require('node:events')
 const net = require('node:net')
-const {portPeer} = require('../lib/direct')
+const {connect, portPeer} = require('../lib/direct')
+const {openLink, parseLink} = require('../lib/link')
+const files = require('../lib/files')
+const phoneRTC = require('../lib/phone-rtc')
+const phoneChannel = require('../lib/phone-channel')
 const {signaling} = require('../lib/signaling')
 const {share, receive, decode} = require('../lib/transfer')
 
@@ -41,27 +45,37 @@ function setup(t, fail = false) {
     interfaces: {},
     signal: controller.signal,
     update(e) { if (e.code) ready.resolve(e.code) },
-    request(url, init) {
-      if (init.method === 'POST') {
-        assert.equal(init.headers['X-Cache'], 'no')
-        assert.equal(init.headers['X-Firebase'], 'no')
-        assert.ok(init.body.length < 4000)
-        posted.push({url, body: init.body})
-        listeners.get(url)({event: 'message', message: init.body})
-        return new Response('')
-      }
-      const room = url.replace(/\/json$/, '')
-      return new Response(new ReadableStream({
-        start(stream) {
-          const emit = data => stream.enqueue(Buffer.from(JSON.stringify(data) + '\n'))
-          listeners.set(room, emit)
-          emit({event: 'open'})
-          init.signal.addEventListener('abort', () => {
-            if (listeners.delete(room)) stream.close()
-          }, {once: true})
+    createSocket(url) {
+      assert.equal(url, 'wss://www.dev-zerosky.com/v1/signal')
+      let id, caller
+      const ws = {
+        readyState: 0,
+        close() {
+          this.readyState = 3
+          if (id) listeners.delete(id)
         },
-        cancel() { listeners.delete(room) }
-      }))
+        emit(message) {
+          queueMicrotask(() => this.onmessage?.({data: JSON.stringify(message)}))
+        },
+        send(text) {
+          const {type, room, box} = JSON.parse(text)
+          if (type === 'wait') {
+            id = room
+            listeners.set(room, (peer, box) => {
+              caller = peer
+              this.emit({type: 'offer', box})
+            })
+            return this.emit({type: 'ready'})
+          }
+          posted.push(text)
+          if (type === 'offer') return listeners.get(room)(this, box)
+          assert.equal(type, 'answer')
+          this.emit({type: 'done'})
+          caller.emit({type: 'answer', box})
+        }
+      }
+      queueMicrotask(() => { ws.readyState = 1; ws.onopen?.() })
+      return ws
     },
     createPeer(signal) {
       const id = ports.length
@@ -116,6 +130,54 @@ function slowWeb(options) {
   }
   return {...options, interfaces: undefined, createPeer, closed: closed.promise}
 }
+
+test('temporary registration failure allows LAN immediately and upgrades to an internet code', {timeout: 6000}, async t => {
+  const sim = setup(t)
+  const {createSocket, update} = sim.options
+  const online = Promise.withResolvers()
+  let attempts = 0, local
+  sim.options.createSocket = url => {
+    if (++attempts === 1) throw new TypeError('offline')
+    return createSocket(url)
+  }
+  sim.options.update = state => {
+    update(state)
+    if (state.localOnly) local = state
+    if (state.upgraded) online.resolve(state)
+  }
+  const {sent, code, root, data} = await sim.run()
+  assert.match(code, /^SZ1-/)
+  assert.equal(local.retry, 1)
+  const recovered = await online.promise
+  assert.equal(attempts, 2)
+  assert.equal(recovered.code, code.replace('SZ1-', 'SZ3-'))
+  assert.equal(recovered.expires, local.expires)
+  assert.equal(recovered.localOnly, false)
+  const [, received] = await Promise.all([sent, receive(recovered.code, root, sim.options)])
+  assert.deepEqual(await fs.readFile(path.join(received.directory, '비공개.bin')), data)
+})
+
+test('a dropped waiting connection re-registers without changing the code or expiry', {timeout: 6000}, async t => {
+  const sim = setup(t)
+  const {createSocket, update} = sim.options
+  const again = Promise.withResolvers()
+  const waiting = []
+  let socket
+  sim.options.createSocket = url => (socket = createSocket(url))
+  sim.options.update = state => {
+    update(state)
+    if (state.stage === 'waiting') waiting.push(state)
+    if (waiting.length === 3) again.resolve()
+  }
+  const {sent, code} = await sim.run()
+  socket.onclose()
+  await again.promise
+  assert.deepEqual(waiting.map(s => s.localOnly), [false, true, false])
+  assert.ok(waiting.every(s => s.code === code && s.expires === waiting[0].expires))
+  sim.controller.abort()
+  await assert.rejects(sent, {name: 'AbortError'})
+  assert.equal(sim.listeners.size, 0)
+})
 
 test('local authentication cancels an in-flight WebRTC attempt', async t => {
   const sim = setup(t)
@@ -227,4 +289,151 @@ test('no relay candidates or arbitrary file payloads can be published', async ()
     await assert.rejects(service.answer(data), /직접 연결/)
   }
   assert.equal(calls, 0)
+})
+
+test('online QR closes its room on cancellation and expiry, even without a LAN', {timeout: 3000}, async t => {
+  for (const cancel of [true, false]) {
+    const sim = setup(t)
+    const ready = Promise.withResolvers()
+    const expired = Promise.withResolvers()
+    const session = phoneRTC.start({
+      host: null, createSocket: sim.options.createSocket, expires: Date.now() + 80,
+      ready: (link, online) => ready.resolve({link, online}),
+      failed: ready.reject, expired: expired.resolve
+    })
+    t.after(session.close)
+    const {link, online} = await ready.promise
+    assert.equal(online, true)
+    assert.match(link, /^https:\/\/www\.dev-zerosky\.com\/szshare#[\w-]{43}$/)
+    assert.equal(sim.listeners.size, 1)
+    assert.ok(!sim.listeners.has(new URL(link).hash.slice(1)))
+    if (cancel) session.close()
+    else await expired.promise
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(sim.listeners.size, 0)
+  }
+})
+
+test('phone WebRTC reassembles encrypted blocks and survives QR dismissal after acceptance', {timeout: 5000}, async t => {
+  const sim = setup(t)
+  const root = await fs.mkdtemp(path.resolve('.test-phone-'))
+  const ready = Promise.withResolvers()
+  const offered = Promise.withResolvers()
+  const session = phoneRTC.start({
+    ...sim.options, expires: Date.now() + 4000, ready: ready.resolve, offered: offered.resolve,
+    failed: ready.reject, expired: offered.reject
+  })
+  t.after(async () => {
+    session.close()
+    sim.controller.abort()
+    await fs.rm(root, {recursive: true, force: true, maxRetries: 3})
+  })
+  const key = Buffer.from(new URL(await ready.promise).hash.slice(1), 'base64url')
+  const peer = await connect(key, {...sim.options, phone: true})
+  const ws = phoneRTC.phoneSocket(peer, sim.options.signal)
+  const io = await phoneChannel(ws, key)
+  const {mode, chunk} = await io.next()
+  assert.equal(mode, 'upload')
+  const data = randomBytes(chunk + 1)
+  io.send([{name: 'private.bin', size: data.length}])
+  const request = await offered.promise
+  assert.deepEqual(await fs.readdir(root), [])
+  assert.deepEqual(request.names, ['private.bin'])
+  const target = request.take()
+  session.close()
+  const received = target.receivePhone(root, sim.options)
+  await io.expect('accepted')
+  for (let offset = 0; offset < data.length; offset += chunk) {
+    io.write(data.subarray(offset, offset + chunk))
+    await io.expect('ack')
+  }
+  io.send('end')
+  await io.expect('saved')
+  ws.terminate()
+  const {directory} = await received
+  assert.deepEqual(await fs.readFile(path.join(directory, 'private.bin')), data)
+  assert.equal(sim.posted.length, 2)
+  for (const text of sim.posted) {
+    assert.ok(!text.includes('private.bin') && !text.includes(key.toString('base64url')))
+  }
+})
+
+test('links must be complete szShare URLs or canonical LAN addresses on this subnet', () => {
+  const key = randomBytes(32)
+  const suffix = '#' + key.toString('base64url')
+  const interfaces = {lan: [{family: 'IPv4', address: '192.168.5.2', netmask: '255.255.255.0'}]}
+  const origin = 'https://www.dev-zerosky.com/szshare'
+  assert.deepEqual(parseLink(origin + suffix), {key})
+  assert.equal(parseLink('http://192.168.5.3:4000/' + suffix, interfaces).authority, '192.168.5.3:4000')
+  assert.throws(() => parseLink('http://192.168.7.2:4000/' + suffix, interfaces), {code: 'localLinkOnly'})
+  for (const url of [origin + '/', origin + '?q=1', 'https://www.dev-zerosky.com@other.test/szshare',
+    'http://127.0.0.1:5555/', 'http://192.168.5.5:123/', 'http://10.1.1.1:65536/', 'http://1.1.1.1:8888/']) {
+    assert.throws(() => parseLink(url + suffix, interfaces), {code: 'invalidLink'})
+  }
+  assert.throws(() => parseLink(origin + suffix.slice(0, -1)), {code: 'invalidLink'})
+})
+
+test('desktop rejects unsafe link previews before requesting the file list', {timeout: 8000}, async t => {
+  const sim = setup(t)
+  const ready = Promise.withResolvers()
+  let requested = false
+  const session = phoneRTC.start({
+    ...sim.options, expires: Date.now() + 60000, ready: ready.resolve, failed: ready.reject, expired: ready.reject,
+    sender: {summary: {name: 'report\u202e.txt', count: 1, files: 1, total: 5}, archive: false,
+      send() { requested = true; throw Error('Unexpected download') }}
+  })
+  t.after(() => { session.close(); sim.controller.abort() })
+  await assert.rejects(openLink(await ready.promise, process.cwd(), sim.options), {code: 'badName'})
+  assert.equal(requested, false)
+})
+
+for (const upload of [false, true]) {
+  test('desktop opens ' + (upload ? 'a request link with explicit approval' : 'a download link'), {timeout: 8000}, async t => {
+    const sim = setup(t)
+    const root = await fs.mkdtemp(path.resolve('.test-link-'))
+    const ready = Promise.withResolvers()
+    const offered = Promise.withResolvers()
+    const data = randomBytes(300001)
+    const src = path.join(root, 'sample.bin')
+    await fs.writeFile(src, data)
+    const bundle = await files.collect([src], sim.options.signal)
+    const session = phoneRTC.start({
+      ...sim.options, expires: Date.now() + 60000, ready: ready.resolve, offered: offered.resolve,
+      failed: ready.reject, expired: offered.reject,
+      sender: upload ? null : {summary: bundle.summary, archive: false, send: deliver => deliver(bundle, sim.options)}
+    })
+    t.after(async () => {
+      session.close()
+      sim.controller.abort()
+      await fs.rm(root, {recursive: true, force: true, maxRetries: 3})
+    })
+    let chosen = false
+    const events = []
+    const client = openLink(await ready.promise, root, {
+      ...sim.options, update: e => events.push(e.stage),
+      chooseUpload() { chosen = true; return [src] }
+    })
+    const server = async () => {
+      const request = await offered.promise
+      assert.ok(request.acceptBy > Date.now())
+      assert.deepEqual(await fs.readdir(root), ['sample.bin'])
+      return request.take().receivePhone(root, sim.options)
+    }
+    const [result, received] = await Promise.all([client, upload && server()])
+    assert.equal(chosen, upload)
+    assert.equal(events.includes('approval'), upload)
+    assert.ok(events.includes('moving'))
+    assert.deepEqual(await fs.readFile(path.join((received || result).directory, 'sample.bin')), data)
+    assert.equal(sim.posted.length, 2)
+    for (const text of sim.posted) assert.ok(!text.includes('sample.bin'))
+  })
+}
+
+test('no usable network does not produce a loopback transfer code', async t => {
+  const sim = setup(t)
+  t.mock.method(require('node:os'), 'networkInterfaces', () => ({}))
+  const states = []
+  await assert.rejects(share([__filename], {...sim.options, host: undefined, lifetime: 300,
+    createSocket() { throw new Error('offline') }, update: state => states.push(state)}))
+  assert.ok(!states.some(state => state.code))
 })

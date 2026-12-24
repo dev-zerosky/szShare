@@ -15,7 +15,7 @@ async function setup(t) {
   const events = []
   const options = {
     signal: controller.signal, host: '127.0.0.1',
-    request: async () => { throw new TypeError('offline') },
+    createSocket: () => { throw new TypeError('offline') },
     update(e) {
       events.push(e)
       if (e.code) ready.resolve(e.code)
@@ -67,12 +67,7 @@ test('wrong secret leaves sender waiting for the real recipient', async t => {
 test('a stalled signaling service cannot prevent an offline local transfer', async t => {
   const {options, start, dest} = await setup(t)
   let cancelled = false
-  options.request = (_, {signal}) => new Promise((resolve, reject) => {
-    signal.addEventListener('abort', () => {
-      cancelled = true
-      reject(signal.reason)
-    }, {once: true})
-  })
+  options.createSocket = () => ({readyState: 0, close() { cancelled = true }})
   const {sent, code} = start()
   const local = await code
   assert.ok(cancelled)
@@ -104,6 +99,9 @@ test('reject invalid codes, traversal, reserved names and collisions', () => {
     assert.throws(() => validate([{name, size: 1}]))
   }
   assert.throws(() => validate([{name: 'a', size: null}, {name: 'A', size: 1}]))
+  for (const name of ['a\u202eb', 'a\u2066b', 'a\u200fb', 'a\u061cb']) {
+    assert.throws(() => validate([{name: 'folder', size: null}, {name: 'folder/' + name, size: 1}]), {code: 'badName'})
+  }
 })
 
 test('cancel before connect settles without consuming the code', async t => {

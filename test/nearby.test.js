@@ -29,7 +29,7 @@ async function pair(t) {
   const withdrawn = Promise.withResolvers()
   const options = {
     host, signal: controller.signal,
-    request: async () => { throw new TypeError('offline') },
+    createSocket: () => { throw new TypeError('offline') },
     update: state => { if (state.stage === 'waiting') waiting.resolve(state) },
     onNearbyReady: send => { options.send = send }
   }
@@ -84,6 +84,18 @@ test('nearby discovery, explicit approval and a direct encrypted folder transfer
   assert.deepEqual(await fs.readFile(path.join(result.directory,'자료','hello.bin')), p.data)
   assert.deepEqual(await fs.readdir(path.join(result.directory,'자료','empty')), [])
   await assert.rejects(receive(p.state.code, p.destination, p.options))
+})
+
+test('nearby rejects invalid filenames before presenting an approval request', {timeout: 10000}, async t => {
+  const p = await pair(t)
+  for (const name of ['NUL.txt', 'a\u200fb']) {
+    const result = await Promise.race([
+      p.request.then(() => 'prompt'),
+      p.invite(undefined, {...p.state, name}).then(() => 'accepted', () => 'rejected')
+    ])
+    assert.equal(result, 'rejected')
+  }
+  await assert.rejects(fs.stat(p.destination), {code:'ENOENT'})
 })
 
 test('declining leaves the original transfer code usable', {timeout: 10000}, async t => {

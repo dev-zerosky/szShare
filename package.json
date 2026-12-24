@@ -2,27 +2,31 @@
   "name": "szshare",
   "productName": "szShare",
   "author": "dev-zerosky",
-  "version": "1.0.6",
+  "version": "1.0.8",
   "description": "인터넷 및 로컬 네트워크 기기 간 직접 파일 전송",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "build:web": "node scripts/web.mjs --copy-server",
+    "dev:web": "node scripts/web.mjs --serve",
+    "test:web": "node scripts/web.mjs && electron test/web.cjs",
     "test": "node --test --test-isolation=none test/*.test.js",
     "test:ipc": "electron test/rtc-ipc.cjs",
-    "package": "node scripts/build.mjs --app",
-    "package:store": "node scripts/build.mjs --store",
-    "release:win": "node scripts/build.mjs"
+    "package:store": "node scripts/build.mjs --store"
   },
   "dependencies": {
-    "velopack": "1.2.161"
+    "fflate": "0.8.4",
+    "qrcode-generator": "2.0.4",
+    "tweetnacl": "1.0.3",
+    "ws": "8.23.4"
   },
   "overrides": {
     "plist": "5.0.1"
   },
   "devDependencies": {
     "@electron/get": "5.1.1",
-    "electron": "44.13.3",
-    "@electron/packager": "20.3.1"
+    "@electron/packager": "20.3.1",
+    "electron": "44.13.3"
   }
 }

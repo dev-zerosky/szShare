@@ -37,18 +37,31 @@ button:disabled {pointer-events: none}
 .icon {width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0}
 .flip {transform: rotate(180deg)}
 header, footer {flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 var(--gutter)}
-header {height: 78px; -webkit-app-region: drag; padding-right: max(var(--gutter), calc(100vw - env(titlebar-area-width,100vw) + 20px))}
-.mac header {padding-left: 98px; padding-right: var(--gutter)}
+header {height: 78px; -webkit-app-region: drag; padding-right: 14px}
+.mac header {padding-left: 98px}
+#network, #windowButtons {align-self: flex-start; margin-top: 4px; height: 38px}
+.mac #windowButtons button:not(#helpButton, #supportLink) {display: none}
+#windowButtons {display: flex; align-items: center; margin-left: 12px; -webkit-app-region: no-drag}
+#windowButtons button {width: 42px; height: 38px; border-radius: 9px; color: #d9e2f7; outline-offset: -4px}
+#minimize {position: relative; margin-left: 18px}
+#minimize::before {content: ""; position: absolute; left: -10px; width: 1px; height: 18px; background: var(--border); pointer-events: none}
+#windowButtons button:hover {background: #ffffff14}
+#windowButtons #closeWindow:hover {background: #c42b1c; color: white}
+#windowButtons .icon {width: 16px; height: 16px; stroke-width: 1.6}
+#helpButton .icon {width: 20px; height: 20px}
+#helpButton[aria-expanded=true] {color: var(--accent); background: var(--tint)}
+#maximize[data-label=maximize] path, #maximize[data-label=restore] rect {display: none}
 .brand {font: 750 23px/1 "Segoe UI",system-ui,sans-serif; letter-spacing: -.055em; gap: 10px}
 #version {font: 600 12px/1.4 "Segoe UI", "Malgun Gothic", sans-serif; letter-spacing: -.02em; color: var(--muted); background: var(--panel); padding: 5px 9px; border-radius: 9px}
-#network {-webkit-app-region: no-drag; padding: 9px 0; font-size: 13px; color: var(--muted)}
+#network {-webkit-app-region: no-drag; padding: 9px 0; margin-left: auto; font-size: 13px; color: var(--muted)}
 #network:hover {color: var(--text)}
 #devices b {font: 600 13px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--accent); white-space: nowrap}
 .switch {width: 31px; border-radius: 12px; padding: 3px; background: #44526b}
 .switch::before {content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text)}
 #network[aria-checked=true] .switch {background: #5ce5cd}
 #network[aria-checked=true] .switch::before {transform: translateX(13px); background: var(--base)}
-main {flex: 1; display: grid; place-items: center; position: relative; padding: 0 var(--gutter) 20px; min-height: 0}
+main, #supportPage {flex: 1; display: grid; place-items: center; position: relative; padding: 0 var(--gutter) 20px; min-height: 0}
+body:has(#supportPage:not([hidden])) :is(#transferPage, #guide) {display: none}
 section {width: min(100%, 712px); text-align: center; animation: enter .24s ease-out}
 @keyframes enter {from {transform: translateY(6px); opacity: .3}}
 h1, h2, p {margin: 0}
@@ -75,10 +88,10 @@ p {font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.6}
 .card:hover .go {color: var(--base); background: var(--accent)}
 footer {height: 68px; border-top: 1px solid #20293b; font-size: 13px; color: var(--muted)}
 .device {max-width: 45%; justify-self: start}
+#rename {min-width: 0}
+#rename .icon:last-child {width: 13px}
 #host {font-family: "Segoe UI",sans-serif; font-weight: 500; letter-spacing: .01em}
 footer .icon {width: 17px; height: 17px}
-footer:has(#supportLink:not([hidden])) {display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px}
-footer:has(#supportLink:not([hidden])) .device {max-width: 100%}
 .language {display: flex; align-items: center; position: relative; flex: none; margin-left: 7px; padding-left: 15px}
 .language::before {content: ""; position: absolute; left: 0; height: 16px; border-left: 1px solid var(--border)}
 .language .icon {position: absolute; pointer-events: none}
@@ -88,18 +101,45 @@ footer:has(#supportLink:not([hidden])) .device {max-width: 100%}
 #language:focus-visible {outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 5px}
 #language option {background: var(--panel); color: var(--text)}
 #settings {justify-self: end; max-width: 100%; white-space: nowrap}
-#supportLink .icon {color: #ff9ebc}
-#supportLink:hover {color: #ff9ebc}
-#supportLink:hover .icon {fill: currentColor}
+#supportLink .icon {color: #ff9ebc; width: 18px; height: 18px}
+#supportLink:hover .icon, #supportLink[aria-expanded="true"] .icon {fill: currentColor}
 #support img {border-radius: 50%; box-shadow: 0 0 0 2px #39466a, 0 0 32px #426aff38}
 #support .developer {margin: 10px 0 16px; color: var(--accent); font: 600 14px "Segoe UI", sans-serif}
 #support .notice {font-size: 13px; margin-top: 14px}
+#guide {display: flex; flex-direction: column; width: min(720px, 100% - 2 * var(--gutter)); flex: 1; min-height: 0; gap: 14px; margin: 0 auto; padding: 0 0 20px}
+#guideTitle {font-size: 24px; text-align: center; outline: none; padding-inline: 94px}
+#topics, #notices {overflow: auto; scrollbar-color: #44526b transparent; border: 1px solid var(--border); border-radius: 18px; background: #11192a}
+#topics details + details {border-top: 1px solid var(--border)}
+#topics summary {display: flex; justify-content: space-between; align-items: center; padding: 15px 21px; cursor: pointer; font-size: 15px; font-weight: 600; outline-offset: -4px}
+#topics summary::after {content: ''; height: 7px; width: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: 0 4px 4px}
+#topics details[open] summary::after {transform: rotate(225deg); margin-bottom: -4px}
+#topics summary:hover, #topics details[open] summary {color: var(--accent)}
+#topics details[open] {background: var(--panel)}
+#shortcuts {display: grid; grid-template-columns: max-content auto; gap: 10px 24px; font-size: 14px; padding: 4px 22px 18px}
+#shortcuts dt {font-family: Consolas, monospace; color: var(--accent)}
+#shortcuts dd {color: var(--muted)}
+#topics p {margin: -4px 21px 0; padding-bottom: 16px; font-size: 14px; line-height: 1.75; user-select: text}
+html:lang(ko) #topics p {word-break: keep-all}
+#viewLicenses {padding: 10px 4px; align-self: flex-start; font-size: 14px; color: var(--muted)}
+#viewLicenses:hover {color: var(--accent)}
+#viewLicenses .icon:last-child {width: 15px}
+#notices {display: grid; flex: 1; grid-template-columns: 32% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); user-select: text}
+.componentList, .licenseReader {display: flex; flex-direction: column; min-width: 0; gap: 12px; padding: 16px}
+.componentList {border-right: 1px solid var(--border); padding: 12px}
+#findLicense {flex: none; width: 100%; border: 1px solid var(--border); background: var(--base); border-radius: 9px; padding: 9px 11px; font: inherit; font-size: 13px}
+#components {flex: 1; min-height: 0; border: none; background: none; color: var(--muted); font: 14px "Segoe UI", sans-serif; scrollbar-width: thin}
+#components option {text-overflow: ellipsis; overflow: hidden; padding: 8px 9px; border-radius: 7px}
+#components option:hover {background: var(--panel)}
+#components option:checked {background: var(--tint); color: var(--accent)}
+#componentName {font-size: 17px; overflow-wrap: anywhere}
+#licenseText {white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; margin: 0; padding-right: 8px; color: #c6d1e6; font: 13px/1.6 "Segoe UI", sans-serif; letter-spacing: 0; scrollbar-width: thin}
 .truncate {overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
 #dir {max-width: 25vw; color: var(--text)}
 #settings .icon:last-child {width: 14px}
 .link {color: var(--muted); font-size: 13px; padding: 8px 0; font-weight: 500}
 .link:hover {color: var(--accent)}
-#back {position: absolute; left: var(--gutter); top: 0; z-index: 1}
+#pageNav {position: relative; height: 0; flex: none; z-index: 1}
+#back {position: absolute; left: var(--gutter); top: 0}
 #drop {border-radius: 24px; border: 2px dashed #7066af; background: linear-gradient(160deg, #1e1f3b, #151a30); margin: 26px auto 0; padding: 8px 20px 30px; max-width: 610px}
 #drop.over {border-color: var(--accent); background: #322e5b}
 #drop > img, .small {height: clamp(100px, 22vh, 156px)}
@@ -125,8 +165,11 @@ input::placeholder {font-family: system-ui, sans-serif; color: #97a5bf}
 .busy svg {display: none}
 @keyframes spin {to {transform: rotate(360deg)}}
 #indicator.error {color: var(--error); background: #3b202e}
-#summary {display: flex; margin: 23px auto 0; font-size: 14px; color: var(--muted)}
-#summary strong {max-width: 55%; color: var(--text)}
+#summary {display: flex; margin: 23px auto 0; font-size: 14px; color: var(--muted); font-weight: 400; max-width: 94%; white-space: nowrap}
+#summary strong {min-width: 0; color: var(--text)}
+#summary b, #requestLocation b {font-size: 13px; color: var(--accent)}
+#summary:hover b, #requestLocation:hover b {text-decoration: underline}
+#summary:disabled b {display: none}
 .remaining {margin: 18px auto 8px; color: var(--muted); font-size: 14px}
 .remaining b {color: var(--accent); font-variant-numeric: tabular-nums}
 #status:has(#nearby:not([hidden])):has(#waiting:not([hidden])) #indicator {display: none}
@@ -138,8 +181,58 @@ input::placeholder {font-family: system-ui, sans-serif; color: #97a5bf}
 #devices button:hover {background: var(--tint); border-color: var(--accent)}
 #devices button:focus-visible {outline-offset: 0}
 #withdraw {color: var(--accent)}
-#request {width: min(440px, 90vw); padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--base); text-align: center; color: var(--text); overflow-wrap: anywhere}
-#request::backdrop {background: #030713bb; backdrop-filter: blur(5px)}
+dialog {width: min(440px, 90vw); padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--base); text-align: center; color: var(--text); overflow-wrap: anywhere}
+dialog::backdrop {background: #030713bb; backdrop-filter: blur(5px)}
+#requestLocation {max-width: 100%}
+#requestLocation b {flex: none}
+#spaceHint, #nameError {color: var(--error); font-size: 13px; margin-top: 4px}
+#spaceHint:empty {display: none}
+#nameDialog .field {margin-top: 18px}
+#displayName {font-family: inherit; height: 32px}
+html:lang(ko) #nameDialog p {word-break: keep-all}
+#listDialog {width: min(570px, 90vw)}
+#listInfo, #listRange {font-size: 13px; color: var(--muted)}
+#fileItems {max-height: 45vh; overflow: auto; text-align: left; background: var(--panel); border-radius: 14px; margin: 18px auto; padding: 0 15px; user-select: text}
+#fileItems li, #filePages {display: flex; align-items: center; justify-content: space-between; gap: 14px}
+#fileItems li {padding: 12px 0; font-size: 14px}
+#fileItems li + li {border-top: 1px solid var(--border)}
+#fileItems li span {white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px}
+#fileItems li.folder {color: var(--accent); font-weight: 600}
+#filePages {margin: -10px 0 10px}
+#filePages button:disabled {opacity: .4}
+.phoneAction {color: var(--accent); border-color: var(--line)}
+.phoneAction:hover {background: var(--tint)}
+#receiveActions {display: flex; margin: 14px auto 0}
+#linkBar {display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 10px}
+#linkBar b, #requestTime, #speed, #eta {font-variant-numeric: tabular-nums}
+#linkBar b, #requestTime {color: var(--accent)}
+#endLink {color: var(--text); text-decoration: underline; text-underline-offset: 3px; margin-left: 4px}
+#waiting .remaining {display: flex; flex-wrap: wrap}
+.remaining #linkBar {margin: 0 0 0 6px; padding-left: 14px; border-left: 1px solid var(--border)}
+.remaining #linkTime {display: none}
+#network:disabled, .phoneAction:disabled {opacity: .55}
+#homeDrop {position: fixed; inset: 16px; z-index: 10; background: #10182bf5; color: var(--accent); border: 2px dashed currentColor; border-radius: 24px; pointer-events: none; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 20px; font-size: 22px}
+#homeDrop .icon {width: 60px; height: 60px}
+#requestTime {font-size: 14px}
+#status:has(#sendLink:not([hidden])) .actions button {padding-inline: 17px}
+#phoneDialog {padding: 22px; width: min(490px, 90vw)}
+#phoneDialog p {font-size: 14px; text-wrap: balance}
+#phoneHint {white-space: pre-line}
+#phoneCode {display: block; width: min(42vh, 270px); height: auto; margin: 14px auto 0; border-radius: 12px; image-rendering: pixelated}
+#phoneDialog .remaining {margin: 10px auto 0}
+#phoneTrust {color: var(--accent)}
+#phoneDialog .actions {margin-top: 14px}
+#phoneDialog .actions button {min-height: 40px}
+#copyLink {min-width: 144px}
+#copyLink:disabled {opacity: .5}
+#phoneFiles {max-height: 100px; overflow: auto; font-size: 14px; text-align: left; user-select: text}
+@media(max-height: 600px) {
+  #download .small {height: 80px}
+  #receiveActions {margin-top: 4px}
+  #receiveActions button {min-height: 40px}
+  #phoneDialog {padding: 16px}
+  #phoneCode {width: 37vh}
+}
 #request .actions {display: flex}
 #offerSummary {background: var(--panel); padding: 14px; margin: 20px auto; border-radius: 14px}
 #offerFile {unicode-bidi: isolate}
@@ -160,6 +253,9 @@ progress::-webkit-progress-value {background: var(--accent); border-radius: 10px
   input {font-size: 14px}
 }
 @media(max-height: 590px) {
+  #guide {gap: 9px; padding-bottom: 10px}
+  #topics summary {padding-block: 12px}
+  #topics p {line-height: 1.55; padding-bottom: 12px}
   #status:has(#waiting:not([hidden])) :is(#summary, .field, .remaining, .actions) {margin-top: 12px}
   #nearby {margin-top: 3px; padding-top: 10px}
   #devices {max-height: 48px}

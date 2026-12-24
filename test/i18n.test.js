@@ -17,7 +17,7 @@ test('menu and translations cover all Store locales', () => {
   const html = fs.readFileSync(require.resolve('../ui/index.html'), 'utf8')
   const options = Array.from(html.matchAll(/<option value="([^"]+)"/g), m => m[1])
   assert.deepEqual(options, locales)
-  for (const [, key] of html.matchAll(/data-t="([^"]+)"/g)) assert.ok(messages[key], key)
+  for (const [, key] of html.matchAll(/data-(?:t|label)="([^"]+)"/g)) assert.ok(messages[key], key)
   for (const [key, row] of Object.entries(messages)) {
     assert.equal(row.length, locales.length, key)
     for (const locale of locales) {
@@ -33,7 +33,7 @@ test('transfer errors map to translated keys and unknown details stay private', 
   assert.equal(errorKey({code: 'ENOSPC'}), 'ENOSPC')
   assert.equal(errorKey(new Error('private file path')), 'retryHint')
   assert.equal(errorKey(new Error('비공개 경로')), 'retryHint')
-  for (const name of ['direct', 'files', 'signaling', 'transfer']) {
+  for (const name of ['direct', 'protocol', 'files', 'signaling', 'transfer']) {
     const src = fs.readFileSync(require.resolve('../lib/' + name), 'utf8')
     for (const [, message] of src.matchAll(/'([가-힣][^'\n]+)'/g)) {
       assert.equal(translate('ko-KR', errorKey(new Error(message))), message)
